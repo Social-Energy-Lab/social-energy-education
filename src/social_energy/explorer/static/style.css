@@ -369,3 +369,18 @@ table.ties td.num { text-align: right; white-space: nowrap; }
 
 /* Camp and People are two full pages. */
 .workspace[hidden], .controls[hidden] { display: none; }
+
+/* Menus at the top: settings under "More settings", the account under its name. */
+.advanced.menu > summary::after { content: none; }
+.menu-pop hr { border: 0; border-top: 1px solid var(--rule); margin: 6px 0; width: 100%; }
+.account-pop { display: flex; flex-direction: column; gap: 8px; min-width: 220px; font-size: 13px; }
+.account-pop .account { display: flex; flex-direction: column; gap: 8px; }
+.account-pop .account p { margin: 0; }
+.account-pop a { color: var(--ink-1); }
+.account-pop button { text-align: left; }
+.menu-row { display: flex; flex-direction: column; gap: 6px; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.panel-head h2 { margin: 0; }
+.panel-head .explain-box, .pane-head .explain-box { flex-basis: 100%; margin: 6px 0; }
+.pane-head { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.small-fold { font-size: 12px; color: var(--ink-3); }

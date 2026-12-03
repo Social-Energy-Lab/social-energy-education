@@ -22,9 +22,14 @@
       <div id="when-note" class="when-note"></div>
     </div>
     <div class="top-right">
-      <span id="account" class="account" hidden></span>
-      <a class="classic" href="classic.html" title="The layout before November 2026, kept for one release">classic view</a>
-      <button id="theme" type="button" aria-label="Toggle light and dark">◐</button>
+      <details id="account-menu" class="menu">
+        <summary id="account-summary">Menu ▾</summary>
+        <div class="menu-pop right account-pop">
+          <div id="account" class="account" hidden></div>
+          <button id="theme" type="button">Light / dark</button>
+          <a class="classic" href="classic.html" title="The layout before November 2026, kept for one release">Old layout</a>
+        </div>
+      </details>
     </div>
   </header>
 
@@ -33,7 +38,6 @@
       <div class="group">
         <button id="play" type="button" aria-label="Play">▶</button>
         <label>day <select id="day"></select></label>
-        <label>jump to <select id="phase"></select></label>
       </div>
       <p class="sentence">
         Lines join two people who were
@@ -43,39 +47,41 @@
         in the last
         <select id="win-plain" aria-label="How far back to look"></select>
       </p>
-      <div class="group">
-        <label>highlight <select id="course"><option value="">all courses</option></select></label>
-        <button id="share" type="button" title="Copy a link to exactly this view: day, time, picked people, settings">Copy link</button>
-        <input id="share-out" class="share-out" type="text" readonly hidden aria-label="Link to this view">
-        <details class="advanced">
-          <summary>Advanced</summary>
-          <div class="advanced-body">
-            <label title="Strongest signal a pair must reach in a 5-minute bin to count as close">
-              close range ≥ <output id="rssi-out"></output> dBm
-              <input id="rssi" type="range" min="-80" max="-50" step="1">
-            </label>
-            <label title="Minutes at close range within the window for a line between two people">
-              together ≥ <output id="min-out"></output> min
-              <input id="min" type="range" min="5" max="60" step="5">
-            </label>
-            <label title="How far back a line looks">
-              window <output id="win-out"></output>
-              <input id="win" type="range" min="30" max="360" step="30">
-            </label>
-            <label>playback speed
-              <select id="speed">
-                <option value="12">1 h / s</option>
-                <option value="36" selected>3 h / s</option>
-                <option value="72">6 h / s</option>
-                <option value="144">12 h / s</option>
-              </select>
-            </label>
-            <button id="reset" type="button">Reset to analysis defaults</button>
-            <p class="muted small">Signal strength is uncalibrated: "close" is the analysis's working
-            choice, not a distance. Space bar plays and pauses; ← → step 5 minutes.</p>
+      <details class="advanced menu">
+        <summary>More settings ▾</summary>
+        <div class="advanced-body menu-pop right">
+          <label>jump to <select id="phase"></select></label>
+          <label>highlight <select id="course"><option value="">all courses</option></select></label>
+          <div class="menu-row">
+            <button id="share" type="button" title="Copy a link to exactly this view: day, time, picked people, settings">Copy a link to this view</button>
+            <input id="share-out" class="share-out" type="text" readonly hidden aria-label="Link to this view">
           </div>
-        </details>
-      </div>
+          <hr>
+          <label title="Strongest signal a pair must reach in a 5-minute bin to count as close">
+            close range ≥ <output id="rssi-out"></output> dBm
+            <input id="rssi" type="range" min="-80" max="-50" step="1">
+          </label>
+          <label title="Minutes at close range within the window for a line between two people">
+            together ≥ <output id="min-out"></output> min
+            <input id="min" type="range" min="5" max="60" step="5">
+          </label>
+          <label title="How far back a line looks">
+            window <output id="win-out"></output>
+            <input id="win" type="range" min="30" max="360" step="30">
+          </label>
+          <label>playback speed
+            <select id="speed">
+              <option value="12">1 h / s</option>
+              <option value="36" selected>3 h / s</option>
+              <option value="72">6 h / s</option>
+              <option value="144">12 h / s</option>
+            </select>
+          </label>
+          <button id="reset" type="button" title="Close range, time together and window back to the analysis settings; no course highlighted, nobody picked">Back to the standard settings</button>
+          <p class="muted small">Signal strength is uncalibrated: "close" is the analysis's working
+          choice, not a distance. Space bar plays and pauses; ← → step 5 minutes.</p>
+        </div>
+      </details>
     </div>
     <input id="scrub" class="scrub" type="range" min="0" step="1" aria-label="Time across the whole study" title="Drag through the whole study">
     <div id="programme-panel" class="programme-bar" hidden>
@@ -87,17 +93,17 @@
   <main id="camp-view" class="workspace">
     <div class="work">
       <section class="panel network-panel">
-        <h2>Who is close to whom</h2>
+        <div class="panel-head"><h2>Who is close to whom</h2><button type="button" class="q" data-explain="explain-network" aria-expanded="false" aria-label="What am I looking at?">?</button><div class="explain-box" hidden></div></div>
         <div id="network" class="network"></div>
         <div id="legend" class="legend"></div>
         <p class="hint muted small">Click a dot to pick a person, again to drop them. Double-click to open their page.</p>
-        <details><summary>What am I looking at?</summary><div id="explain-network"></div></details>
+        <div id="explain-network" hidden></div>
       </section>
       <section class="panel frame-panel">
-        <h2>Who is together in this frame</h2>
+        <div class="panel-head"><h2>Who is together in this frame</h2><button type="button" class="q" data-explain="explain-frame" aria-expanded="false" aria-label="What am I looking at?">?</button><div class="explain-box" hidden></div></div>
         <div id="frame"></div>
-        <details><summary>What am I looking at?</summary><div id="explain-frame"></div></details>
-        <details><summary>About the programme strip</summary><div id="explain-programme"></div></details>
+        <div id="explain-frame" hidden></div>
+        <details class="small-fold"><summary>About the programme strip</summary><div id="explain-programme"></div></details>
       </section>
     </div>
 
@@ -111,24 +117,29 @@
         <button type="button" role="tab" data-more="sound" aria-selected="false" hidden>How the halls sounded</button>
       </div>
       <div class="more-pane" data-pane="strips">
+        <div class="pane-head"><button type="button" class="q" data-explain="explain-strips" aria-expanded="false" aria-label="What am I looking at?">?</button><div class="explain-box" hidden></div></div>
         <div id="strips"></div>
-        <details><summary>What am I looking at?</summary><div id="explain-strips"></div></details>
+        <div id="explain-strips" hidden></div>
       </div>
       <div class="more-pane" data-pane="matrix" hidden>
+        <div class="pane-head"><button type="button" class="q" data-explain="explain-matrix" aria-expanded="false" aria-label="What am I looking at?">?</button><div class="explain-box" hidden></div></div>
         <div id="matrix"></div>
-        <details><summary>What am I looking at?</summary><div id="explain-matrix"></div></details>
+        <div id="explain-matrix" hidden></div>
       </div>
       <div class="more-pane" data-pane="zones" hidden>
+        <div class="pane-head"><button type="button" class="q" data-explain="explain-zones" aria-expanded="false" aria-label="What am I looking at?">?</button><div class="explain-box" hidden></div></div>
         <div id="zones"></div>
-        <details><summary>What am I looking at?</summary><div id="explain-zones"></div></details>
+        <div id="explain-zones" hidden></div>
       </div>
       <div class="more-pane" data-pane="sound" hidden>
+        <div class="pane-head"><button type="button" class="q" data-explain="explain-sound" aria-expanded="false" aria-label="What am I looking at?">?</button><div class="explain-box" hidden></div></div>
         <div id="sound"></div>
-        <details><summary>What am I looking at?</summary><div id="explain-sound"></div></details>
+        <div id="explain-sound" hidden></div>
       </div>
       <div class="more-pane" data-pane="presses" hidden>
+        <div class="pane-head"><button type="button" class="q" data-explain="explain-presses" aria-expanded="false" aria-label="What am I looking at?">?</button><div class="explain-box" hidden></div></div>
         <div id="presses"></div>
-        <details><summary>What am I looking at?</summary><div id="explain-presses"></div></details>
+        <div id="explain-presses" hidden></div>
       </div>
     </section>
   </main>

@@ -170,10 +170,12 @@ function setupControls(ctx, state, set) {
     });
   }
 
-  // Advanced is a menu: a click elsewhere or Esc closes it.
-  const adv = document.querySelector(".advanced");
-  document.addEventListener("click", (e) => { if (adv.open && !adv.contains(e.target)) adv.open = false; });
-  document.addEventListener("keydown", (e) => { if (e.code === "Escape") adv.open = false; });
+  // Menus (more settings, the account, adding people): a click elsewhere or Esc closes them.
+  const menus = () => document.querySelectorAll("details.menu[open]");
+  document.addEventListener("click", (e) => {
+    for (const m of menus()) if (e.target.isConnected && !m.contains(e.target)) m.open = false;
+  });
+  document.addEventListener("keydown", (e) => { if (e.code === "Escape") for (const m of menus()) m.open = false; });
 
   // "?" buttons: each opens its panel's explanation in place (the text lives in a hidden holder).
   document.addEventListener("click", (e) => {
