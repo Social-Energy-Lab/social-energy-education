@@ -19,7 +19,8 @@ the research team's wish list for a data-exploration dashboard (private source d
   `person.json` (`social_energy.explorer.person`), written only in team (or synthetic) mode.
 - **Who is in it.** The bundle's nodes: participants with beacon consent. Each part of a person
   is shown only for its own module's consent (survey, interview, EDA, self-report), outside
-  exclusion windows; staff are not in the bundle.
+  exclusion windows; staff are in the bundle only behind the staff switch and never get a page
+  ([`explorer-staff-toggle.md`](explorer-staff-toggle.md)).
 - **Reuse, not re-derive.** `studies/dsa-2026/analyses/explorer_export.py` reads the composites
   from `confirmatory.py`, scale scores and recoded items as the scoring wrote them, the interview
   codes `exploratory_membrane.py` reads, the EDA minutes of `exploratory_eda.build_minutes`, and
