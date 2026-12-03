@@ -155,7 +155,7 @@ export function personExplanations(ctx) {
     (electives, rehearsals, sport…) both were placed at by their room tag, for most of the
     item; whole-camp items are left out, since everyone was at them. Close range is physical
     nearness, a proxy for shared time, not proof of talking or of a friendship.</p>
-    <p>"+ compare" adds that person as a column. "Compare … with their 5 closest" replaces the
+    <p>The small + at the end of a row adds that person as a column (✓ once they are in). "Compare … with their 5 closest" replaces the
     columns with this person and their five closest; they are then also picked on the Camp page.</p>`);
   set("explain-at", `
     <p>The minute you clicked on one timeline, for everyone compared. For each person: whether

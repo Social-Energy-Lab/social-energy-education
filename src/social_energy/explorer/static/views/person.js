@@ -361,7 +361,7 @@ export function create(root, ctx) {
           <td class="num"><span class="hbar" style="width:${Math.round((48 * t.bins) / maxBins)}px"></span> ${hours(t.bins).toFixed(1)} h</td>
           <td><span class="dbars">${days}</span></td>
           <td class="num" title="${esc(kinds.join(" · "))}">${items.length || "–"}</td>
-          <td>${inCompare ? "<span class='muted'>compared</span>" : `<button type="button" data-add="${o}">+ compare</button>`}</td></tr>`;
+          <td class="add-cell">${inCompare ? `<span class="muted" title="${esc(name(o))} is compared">✓</span>` : `<button type="button" class="add-one" data-add="${o}" title="Add ${esc(name(o))} as a column" aria-label="Add ${esc(name(o))} as a column">+</button>`}</td></tr>`;
       }).join("");
       el.innerHTML = `
         <p class="muted small">${ties.length} people were close at some point. Hours together over the academy; bars per camp day.</p>

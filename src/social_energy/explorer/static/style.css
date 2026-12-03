@@ -362,6 +362,10 @@ table.ties { border-collapse: collapse; font-size: 13px; width: 100%; }
 table.ties th, table.ties td { padding: 3px 8px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: middle; }
 table.ties th { font-weight: 600; color: var(--ink-2); font-size: 12px; }
 table.ties td.num { text-align: right; white-space: nowrap; }
+table.ties td.add-cell { width: 28px; text-align: center; }
+button.add-one { width: 22px; height: 22px; padding: 0; border-radius: 50%; line-height: 1; font-size: 15px; color: var(--ink-2); background: transparent; border: 1px solid var(--rule); opacity: .55; }
+table.ties tr:hover button.add-one, button.add-one:focus-visible { opacity: 1; }
+button.add-one:hover { color: var(--ink); border-color: var(--ink-2); }
 .hbar { display: inline-block; height: 8px; background: var(--accent); border-radius: 2px; vertical-align: middle; }
 .dbars { display: inline-flex; align-items: flex-end; gap: 1px; height: 18px; }
 .dbar { display: inline-block; width: 5px; min-height: 1px; background: var(--ink-2); border-radius: 1px; }
