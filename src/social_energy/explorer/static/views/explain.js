@@ -10,11 +10,12 @@ export function explanations(ctx) {
   set("explain-network", `
     <p>Each dot is one participant, coloured by course. A line joins two people whose strongest
     signal reached the <b>close range</b> threshold in at least the <b>together</b> minutes of the
-    <b>window</b> before the playhead. Thicker lines: more time together.</p>
+    <b>window</b> before the playhead. Brighter lines: more time together.</p>
     <p>Each course has a home on the ring and ties pull people away from it, so a dot in the
     middle is spending time with other courses. The home ring is a drawing choice, not a finding.
     A faded dot's tag was not heard in the window: it may be out of range, off, or failing, which
-    is not the same as being alone. A glow marks a self-report press in the last 40 minutes.</p>
+    is not the same as being alone. A glow marks a self-report press in the last 40 minutes.
+    The movement is the public page's, and the view zooms out when a group drifts past the ring.</p>
     <p>${filters} Signal strength is uncalibrated: the close-range default is a working choice.</p>`);
   set("explain-matrix", `
     <p>The grid splits the window's lines by the courses at each end: the diagonal is ties inside
