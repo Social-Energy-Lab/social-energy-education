@@ -215,3 +215,37 @@ export function runs(from, to, keyFn) {
   }
   return out;
 }
+
+// ---- comparing people at one moment ----------------------------------------------------------
+
+/**
+ * Person `o` at a clicked moment {node, sec}: whether `o` is the clicked person, how close they
+ * were to them in that 5-minute bin (strongest signal at or above closeRssi, else null), the
+ * room they were placed in (-1: none) and the gap (s) to their own nearest press within
+ * cascadeS (null: none).
+ */
+export function atMoment(b, moment, o, closeRssi, cascadeS, nBins, binSeconds = 300) {
+  const bin = Math.min(nBins - 1, Math.floor(moment.sec / binSeconds));
+  const self = o === moment.node;
+  const hit = self ? null : closeAt(b, moment.node, bin, closeRssi).find((c) => c.node === o);
+  return {
+    self,
+    rssi: hit ? hit.rssi : null,
+    loc: roomSeries(b, o, nBins)[bin],
+    pressGap: nearestPress(b, o, moment.sec, cascadeS),
+  };
+}
+
+/** Closeness in plain words: "very close" from 6 dB above the close threshold. */
+export function closeWords(rssi, closeRssi) {
+  if (rssi === null || rssi === undefined) return "not close";
+  return rssi >= closeRssi + 6 ? "very close" : "close";
+}
+
+/** A gap in seconds as "1.5 min after", "2 min before", "at the same time"; "" for none. */
+export function gapWords(gap) {
+  if (gap === null || gap === undefined) return "";
+  if (gap === 0) return "at the same time";
+  const min = Math.round((Math.abs(gap) / 60) * 10) / 10;
+  return `${min} min ${gap < 0 ? "before" : "after"}`;
+}

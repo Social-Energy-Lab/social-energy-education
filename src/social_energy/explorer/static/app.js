@@ -175,12 +175,15 @@ function setupControls(ctx, state, set) {
   document.addEventListener("click", (e) => { if (adv.open && !adv.contains(e.target)) adv.open = false; });
   document.addEventListener("keydown", (e) => { if (e.code === "Escape") adv.open = false; });
 
-  // The person drawer.
-  const closeDrawer = () => set({ tab: "camp" });
-  $("drawer-close").addEventListener("click", closeDrawer);
-  $("drawer-backdrop").addEventListener("click", closeDrawer);
-  document.addEventListener("keydown", (e) => {
-    if (e.code === "Escape" && $("popup").hidden && state.tab === "person") closeDrawer();
+  // "?" buttons: each opens its panel's explanation in place (the text lives in a hidden holder).
+  document.addEventListener("click", (e) => {
+    const q = e.target.closest("button.q");
+    if (!q) return;
+    const box = q.parentElement.querySelector(".explain-box");
+    const open = box.hidden;
+    if (open) box.innerHTML = document.getElementById(q.dataset.explain)?.innerHTML ?? "";
+    box.hidden = !open;
+    q.setAttribute("aria-expanded", String(open));
   });
 
   // A link to this view. The clipboard needs a secure page; elsewhere the link is shown to copy.
@@ -246,8 +249,10 @@ function setupControls(ctx, state, set) {
 function syncControls(ctx, state) {
   const bin = Math.floor(state.bin);
   const personTab = state.tab === "person";
+  // Camp and People are two full pages: the time bar belongs to the camp.
   $("person-view").hidden = !personTab;
-  $("drawer-backdrop").hidden = !personTab;
+  $("camp-view").hidden = personTab;
+  $("controls").hidden = personTab;
   document.body.classList.toggle("person-mode", personTab);
   for (const btn of $("tabs").querySelectorAll("button")) {
     btn.setAttribute("aria-selected", String(btn.dataset.tab === state.tab));
@@ -345,6 +350,7 @@ async function main() {
     dirty = true;
   };
   ctx.set = set;
+  ctx.state = state;
 
   // A pop-up with one written description in full (a page element, not a browser dialog).
   const pop = $("popup");

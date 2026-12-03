@@ -133,57 +133,28 @@
     </section>
   </main>
 
-  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
-  <aside id="person-view" class="drawer person-grid" aria-label="Person" hidden>
-    <div class="drawer-bar">
-      <button id="drawer-close" type="button">← Back to the camp</button>
-      <span class="muted small">The camp behind keeps the same time and picked people. Esc closes.</span>
+  <section id="person-view" class="people-page" aria-label="People" hidden>
+    <div class="people-bar">
+      <div id="people-chips" class="chips" aria-label="People compared"></div>
+      <details id="people-add" class="menu add-people">
+        <summary>+ Add people</summary>
+        <div id="person-picker" class="menu-pop picker-pop"></div>
+      </details>
+      <div id="people-controls" class="tl-controls"></div>
+      <button type="button" class="q" data-explain="explain-picker" aria-expanded="false" aria-label="What am I looking at?">?</button>
+      <div class="explain-box" hidden></div>
     </div>
-    <section class="panel picker-panel">
-      <h2>People</h2>
-      <div id="person-picker"></div>
-      <details><summary>What am I looking at?</summary><div id="explain-picker"></div></details>
-    </section>
-    <section class="panel person-main">
-      <div id="person-crumbs" class="crumbs"></div>
-      <div id="person-head" class="person-head"></div>
-      <div class="person-cols">
-        <div>
-          <h2>Membrane: survey</h2>
-          <div id="person-profile"></div>
-          <details><summary>What am I looking at?</summary><div id="explain-profile"></div></details>
-        </div>
-        <div>
-          <h2>Membrane: interview codes</h2>
-          <div id="person-membrane"></div>
-          <details><summary>What am I looking at?</summary><div id="explain-membrane"></div></details>
-        </div>
-      </div>
-    </section>
-    <section class="panel person-wide">
-      <h2>Their people across the academy</h2>
-      <div id="person-ties"></div>
-      <details><summary>What am I looking at?</summary><div id="explain-ties"></div></details>
-    </section>
-    <section class="panel person-wide" hidden>
-      <h2>In their own words: self-report cards</h2>
-      <div id="person-words"></div>
-    </section>
-    <section class="panel person-wide">
-      <h2>Across the academy</h2>
-      <div id="person-timeline"></div>
-      <details><summary>What am I looking at?</summary><div id="explain-timeline"></div></details>
-    </section>
-    <section class="panel person-wide">
-      <h2>The moment</h2>
+    <p id="people-empty" class="panel people-empty" hidden>Pick people to compare: click their dots on the Camp page, or use <b>+ Add people</b>. Each person gets a column, and every part lines up across the columns.</p>
+    <div class="scroll people-scroll"><div id="people-grid" class="people-grid"></div></div>
+    <section id="moment-section" class="panel moment-panel" hidden>
       <div id="person-moment"></div>
     </section>
-    <section class="panel person-wide">
-      <h2>Special moments over time: this person against the camp</h2>
-      <div id="person-dist"></div>
-      <details><summary>What am I looking at?</summary><div id="explain-dist"></div></details>
-    </section>
-  </aside>
+    <div class="explain-holders" hidden>
+      <div id="explain-picker"></div><div id="explain-profile"></div><div id="explain-membrane"></div>
+      <div id="explain-ties"></div><div id="explain-timeline"></div><div id="explain-dist"></div>
+      <div id="explain-at"></div>
+    </div>
+  </section>
   <div id="tooltip" class="tooltip" role="status" hidden></div>
   <div id="popup" class="popup" role="dialog" aria-label="Written description" hidden>
     <button type="button" class="pop-close" aria-label="Close">×</button>
