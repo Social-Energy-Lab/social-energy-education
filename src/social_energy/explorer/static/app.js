@@ -125,11 +125,10 @@ function params(state, ctx) {
 
 function setupControls(ctx, state, set) {
   const { meta } = ctx;
-  $("badge").textContent =
-    meta.mode === "team"
-      ? "Team view · pseudonymised data · keep it to the research team"
-      : meta.mode === "synthetic" ? "Synthetic data · no real people" : "Public view";
-  $("badge").classList.toggle("team", meta.mode === "team");
+  // The team view needs no banner: only the research team can open it. A synthetic bundle
+  // still says so, so fake data is never mistaken for the real one.
+  $("badge").textContent = meta.mode === "synthetic" ? "Synthetic data · no real people" : "";
+  $("badge").hidden = meta.mode !== "synthetic";
   if (ctx.person) {
     $("tabs").hidden = false;
     for (const btn of $("tabs").querySelectorAll("button")) {
