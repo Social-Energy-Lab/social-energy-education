@@ -1,6 +1,7 @@
 // Self-reports: presses per hour across the study (shared moments marked), the picked people one
 // row each (their presses and EDA moments across the study), and how many close others a person
-// had at a press compared with their ordinary 5-minute bins, by phase.
+// had at a press compared with their ordinary 5-minute bins, by phase. With the staff switch on,
+// staff presses are counted and drawn, but the comparison stays the participants' own.
 import { companyByPhase, perHour, sharedMoments, suppress } from "../model.js";
 import { pressesOf } from "../person-model.js";
 
@@ -11,7 +12,7 @@ const SHARED_S = 5 * 60;
 export function create(el, ctx) {
   const { meta, nNodes, nBins } = ctx;
   const nHours = Math.ceil(nBins / ctx.binsPerHour);
-  const hourly = perHour(ctx.b, meta.bin_seconds, nHours);
+  let hourly = perHour(ctx.b, meta.bin_seconds, nHours);
   const top = d3.select(el).append("svg").attr("width", "100%");
   const groupHint = document.createElement("p");
   groupHint.className = "hint muted small";
@@ -24,8 +25,10 @@ export function create(el, ctx) {
   let nShared = 0;
 
   function recompute(closeRssi) {
-    if (closeRssi === rssiKey) return;
-    rssiKey = closeRssi;
+    const k = `${closeRssi}|${ctx.showStaff}`;
+    if (k === rssiKey) return;
+    rssiKey = k;
+    hourly = perHour(ctx.b, meta.bin_seconds, nHours);
     const shared = sharedMoments(ctx.b, closeRssi, SHARED_S, meta.bin_seconds);
     sharedHourly = new Uint16Array(nHours);
     nShared = 0;
@@ -34,7 +37,7 @@ export function create(el, ctx) {
       nShared++;
       sharedHourly[Math.floor(ctx.b.presses.sec[i] / 3600)]++;
     });
-    company = companyByPhase(ctx.b, closeRssi, nNodes, nBins, meta.phases.length, meta.bin_seconds);
+    company = companyByPhase(ctx.b, closeRssi, nNodes, nBins, meta.phases.length, meta.bin_seconds, ctx.counted ?? null);
   }
 
   function update(state) {
@@ -93,7 +96,7 @@ export function create(el, ctx) {
     const x1 = d3.scaleBand().domain(["ord", "at"]).range([0, x0.bandwidth()]).padding(0.08);
     const ymax = d3.max(phases.flatMap((d) => [d.at ?? 0, d.ord ?? 0])) || 1;
     const y2 = d3.scaleLinear().domain([0, ymax]).nice().range([h2 - 20, 34]);
-    bottom.append("text").attr("x", 30).attr("y", 10).text(`close others (≥ ${state.closeRssi} dBm): ordinary 5 min vs at a press`);
+    bottom.append("text").attr("x", 30).attr("y", 10).text(`close others (≥ ${state.closeRssi} dBm): ordinary 5 min vs at a press${ctx.showStaff ? " · participants' presses, staff counted as others" : ""}`);
     bottom.append("g").attr("class", "axis").attr("transform", "translate(30,0)").call(d3.axisLeft(y2).ticks(3).tickSize(3));
     bottom.append("g").attr("class", "axis").attr("transform", `translate(0,${h2 - 20})`).call(d3.axisBottom(x0).tickSize(0));
     for (const d of phases) {

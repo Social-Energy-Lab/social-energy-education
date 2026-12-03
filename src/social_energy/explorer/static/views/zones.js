@@ -1,4 +1,5 @@
-// Where people are today: participants per zone over the current camp day, from the room tags.
+// Where people are today: people per zone over the current camp day, from the room tags
+// (participants, and staff when the staff switch is on).
 // "Not placed" means the tag was heard but no room tag was heard often enough to place it.
 import { zoneSeries } from "../model.js";
 
@@ -8,7 +9,7 @@ export function create(el, ctx) {
   const keys = [...meta.zones, "not placed"];
   const svg = d3.select(el).append("svg").attr("width", "100%");
   const legend = d3.select(el).append("div").attr("class", "legend");
-  let dayKey = -1;
+  let dayKey = "";
   let rows = [];
 
   function compute(lo, hi) {
@@ -24,7 +25,8 @@ export function create(el, ctx) {
     const c = ctx.colors;
     const bin = Math.floor(state.bin);
     const [lo, hi] = ctx.dayRange(ctx.dayOfBin[bin]);
-    if (lo !== dayKey) { dayKey = lo; compute(lo, hi); }
+    const key = `${lo}|${ctx.showStaff}`;
+    if (key !== dayKey) { dayKey = key; compute(lo, hi); }
     const width = el.clientWidth || 360;
     const height = 190;
     svg.attr("height", height);

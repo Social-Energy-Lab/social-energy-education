@@ -2,7 +2,9 @@
 // site's hero. Each course has a home on a ring and ties pull people away from it, so a node in
 // the middle is spending time with other courses. The movement is the hero's (layout.js, a port
 // of camp_breathes.Simulation), so the explorer and the public page tell the same story. The
-// home ring is a drawing choice, not a finding.
+// home ring is a drawing choice, not a finding. Staff, when the staff switch is on, are hollow
+// rings homed in the middle; off, they are not drawn and take no part in the layout, so it is the
+// participants-only one.
 import { lowerBound, windowRange } from "../model.js";
 import { DEFAULT_SPAN, easeView, fitView, homes, pairKey, Sim } from "../layout.js";
 
@@ -58,6 +60,9 @@ export function create(el, ctx, legendEl) {
   const g = canvas.getContext("2d");
   const sprite = glowSprite(NIGHT.glow);
   const courseColor = (c) => (c < 0 ? NIGHT.unknown : NIGHT.courses[c % NIGHT.courses.length]);
+  const hidden = (i) => ctx.hidden?.(i) ?? false;
+  const isStaff = (i) => ctx.isStaff?.[i] === 1;
+  let active = null; // null: every node takes part in the layout
 
   const sim = new Sim(homes(nodeCourse, nCourses, 1), 0);
   let edges = { a: [], b: [], bins: [], maxRssi: [] };
@@ -79,11 +84,13 @@ export function create(el, ctx, legendEl) {
     legendEl.replaceChildren();
     const items = meta.courses.map((c, i) => [i, c.name, ctx.colors.course[i]]);
     if (ctx.hasUnknown) items.push([-1, "course not known", ctx.colors.unknown]);
+    if (ctx.showStaff) items.push([-2, "staff", null]);
     for (const [i, name, color] of items) {
       const item = document.createElement("span");
       item.className = "item";
       if (st && st.course !== null && st.course !== i) item.classList.add("dim");
-      item.innerHTML = `<span class="swatch" style="background:${color}"></span>${name}`;
+      const swatch = color ? `background:${color}` : `background:transparent;box-shadow:inset 0 0 0 2px ${ctx.colors.ink2}`;
+      item.innerHTML = `<span class="swatch" style="${swatch}"></span>${name}`;
       if (i >= 0) item.addEventListener("click", () => ctx.set({ course: st.course === i ? null : i }));
       legendEl.append(item);
     }
@@ -93,7 +100,6 @@ export function create(el, ctx, legendEl) {
     legendEl.append(glowItem);
   }
 
-  const group = (c) => (c < 0 ? nCourses : c);
   let pickedSet = new Set();
   let nearPicked = new Uint8Array(nNodes);
   function edgeLit(a, b) {
@@ -104,8 +110,8 @@ export function create(el, ctx, legendEl) {
     if (st.course !== null && ca !== st.course && cb !== st.course) return false;
     if (st.cell) {
       const [x, y] = st.cell;
-      const ga = group(ca);
-      const gb = group(cb);
+      const ga = ctx.groupOf(a);
+      const gb = ctx.groupOf(b);
       if (!((ga === x && gb === y) || (ga === y && gb === x))) return false;
     }
     if (st.zone !== null && (zoneOf[a] !== st.zone || zoneOf[b] !== st.zone)) return false;
@@ -115,7 +121,7 @@ export function create(el, ctx, legendEl) {
     if (!st) return true;
     if (pickedSet.size) return pickedSet.has(i) || nearPicked[i] === 1;
     if (st.course !== null && nodeCourse[i] !== st.course) return false;
-    if (st.cell && !st.cell.includes(group(nodeCourse[i]))) return false;
+    if (st.cell && !st.cell.includes(ctx.groupOf(i))) return false;
     if (st.zone !== null && zoneOf[i] !== st.zone) return false;
     return true;
   }
@@ -185,7 +191,7 @@ export function create(el, ctx, legendEl) {
     // Glow of recent presses.
     g.globalCompositeOperation = "lighter";
     for (let i = 0; i < nNodes; i++) {
-      if (!glow[i] || (ctx.members && !ctx.members[i])) continue;
+      if (!glow[i] || (ctx.members && !ctx.members[i]) || hidden(i)) continue;
       const d = r * (5 + 5 * glow[i]);
       g.globalAlpha = (0.25 + 0.65 * glow[i]) * (nodeLit(i) ? 1 : 0.25);
       g.drawImage(sprite, X(i) - d, Y(i) - d, 2 * d, 2 * d);
@@ -193,17 +199,25 @@ export function create(el, ctx, legendEl) {
     g.globalCompositeOperation = "source-over";
 
     // Dots: unseen ones faded, filtered-out ones dimmer still.
+    // Staff: hollow rings.
     for (let i = 0; i < nNodes; i++) {
+      if (hidden(i)) continue;
       g.globalAlpha = (vis[i] ? 1 : 0.2) * (nodeLit(i) ? 1 : 0.2);
-      g.fillStyle = courseColor(nodeCourse[i]);
       g.beginPath();
-      g.arc(X(i), Y(i), r, 0, 2 * Math.PI);
-      g.fill();
+      g.arc(X(i), Y(i), isStaff(i) ? r * 0.8 : r, 0, 2 * Math.PI);
+      if (isStaff(i)) {
+        g.strokeStyle = NIGHT.ink;
+        g.lineWidth = Math.max(1.2, r * 0.4);
+        g.stroke();
+      } else {
+        g.fillStyle = courseColor(nodeCourse[i]);
+        g.fill();
+      }
     }
     // A bright core on a dot that just pressed.
     g.fillStyle = NIGHT.glow;
     for (let i = 0; i < nNodes; i++) {
-      if (glow[i] < 0.05 || (ctx.members && !ctx.members[i])) continue;
+      if (glow[i] < 0.05 || (ctx.members && !ctx.members[i]) || hidden(i)) continue;
       g.globalAlpha = glow[i] * (nodeLit(i) ? 1 : 0.25);
       g.beginPath();
       g.arc(X(i), Y(i), r * 0.55, 0, 2 * Math.PI);
@@ -235,7 +249,7 @@ export function create(el, ctx, legendEl) {
     raf = 0;
     const dt = last ? Math.min(0.1, (ts - last) / 1000) : 1 / 60;
     last = ts;
-    sim.step(weights, vis, Math.max(1, Math.min(8, Math.round(dt * 120))));
+    sim.step(weights, vis, Math.max(1, Math.min(8, Math.round(dt * 120))), active);
     draw(true);
     const moving = (st && st.playing) || sim.energy() > 0.0004 || camMoving;
     if (moving) raf = requestAnimationFrame(frame);
@@ -250,6 +264,7 @@ export function create(el, ctx, legendEl) {
     st = state;
     pr = p;
     const { b } = ctx;
+    if (ctx.hasStaff) active = Uint8Array.from({ length: nNodes }, (_, i) => (hidden(i) ? 0 : 1));
     vis = new Uint8Array(nNodes);
     const [slo, shi] = windowRange(b.seen.bin, p.endBin, p.windowBins);
     for (let i = slo; i < shi; i++) vis[b.seen.node[i]] = 1;
@@ -291,11 +306,11 @@ export function create(el, ctx, legendEl) {
     empty.textContent = vis.some((v) => v)
       ? (e.a.length ? "" : "No ties in this window at these settings")
       : "No tags heard in this window";
-    if (changed.has("course") || changed.has("theme") || changed.has("init")) legend();
+    if (["course", "theme", "init", "staff"].some((k) => changed.has(k))) legend();
     if (!started) {
       // Open on a settled camp, as the public page does.
       started = true;
-      for (let k = 0; k < 60; k++) sim.step(weights, vis);
+      for (let k = 0; k < 60; k++) sim.step(weights, vis, 4, active);
     }
     draw(Boolean(cam));
     wake();
@@ -311,6 +326,7 @@ export function create(el, ctx, legendEl) {
     let best = null;
     let bestD = HIT_PX;
     for (let i = 0; i < nNodes; i++) {
+      if (hidden(i)) continue;
       const [x, y] = at(i);
       const d = Math.hypot(x - mx, y - my);
       if (d < bestD) { best = i; bestD = d; }
@@ -334,12 +350,12 @@ export function create(el, ctx, legendEl) {
       const zone = zoneOf[i] >= 0 ? meta.zones[zoneOf[i]] : "not placed";
       ctx.tip.show(
         (ctx.openPerson ? `<b>${ctx.personName(i)}</b> · ` : "") +
-        `<b>${ctx.courseName(nodeCourse[i])}</b><br>` +
+        `<b>${ctx.groupName(i)}</b><br>` +
         `${vis[i] ? `${degree[i]} close ties in the window` : "<span class='muted'>tag not heard in the window</span>"}<br>` +
         `place now: ${zone}<br>button presses today: ${today}` +
         (ctx.moments ? `<br>wrote about ${ctx.moments.filter((m) => m.node === i).length} moments` : "") +
         `<br><span class='muted'>click to ${st.picked.includes(i) ? "unpick" : "pick"}` +
-        (ctx.openPerson ? " · double-click to open this person" : "") + "</span>",
+        (ctx.openPerson && !isStaff(i) ? " · double-click to open this person" : "") + "</span>",
         ev.clientX, ev.clientY,
       );
       return;
@@ -354,7 +370,7 @@ export function create(el, ctx, legendEl) {
         ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
       if (Math.hypot(ax + t * (bx - ax) - mx, ay + t * (by - ay) - my) < 5) {
         ctx.tip.show(
-          `<b>${ctx.courseName(nodeCourse[edges.a[k]])}</b> – <b>${ctx.courseName(nodeCourse[edges.b[k]])}</b><br>` +
+          `<b>${ctx.groupName(edges.a[k])}</b> – <b>${ctx.groupName(edges.b[k])}</b><br>` +
           `${edges.bins[k] * meta.bin_seconds / 60} min at close range in the window<br>` +
           `strongest signal ${edges.maxRssi[k]} dBm`,
           ev.clientX, ev.clientY,
@@ -384,7 +400,7 @@ export function create(el, ctx, legendEl) {
   canvas.addEventListener("dblclick", (ev) => {
     clearTimeout(clickTimer);
     const best = st && ctx.openPerson ? (downOn ?? nearest(ev)) : null;
-    if (best !== null) ctx.openPerson(best, Math.floor(st.bin));
+    if (best !== null && !isStaff(best)) ctx.openPerson(best, Math.floor(st.bin));
   });
 
   return { update };

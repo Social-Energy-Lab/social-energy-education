@@ -65,7 +65,10 @@ export function create(root, ctx) {
   let comparedKey = "";
 
   const name = ctx.personName;
-  const byName = Array.from({ length: nNodes }, (_, i) => i)
+  // Participants only: staff have no page, whatever the staff switch says, and the page reads the
+  // participants-only tables (ctx.b when it was made), so staff never appear in it.
+  const isStaff = (i) => ctx.isStaff?.[i] === 1;
+  const byName = Array.from({ length: nNodes }, (_, i) => i).filter((i) => !isStaff(i))
     .sort((a, b) => name(a).localeCompare(name(b), undefined, { numeric: true }));
   const typeOf = (i) => pm.typeLabel(people[i].type) ?? "no survey type";
   const swatch = (i) => `<span class="swatch" style="background:${ctx.nodeCourse[i] < 0 ? ctx.colors.unknown : ctx.colors.course[ctx.nodeCourse[i] % 6]}"></span>`;
@@ -709,6 +712,7 @@ export function create(root, ctx) {
     const edaPh = [];
     const nPh = meta.phases.length;
     for (let o = 0; o < nNodes; o++) {
+      if (isStaff(o)) continue;
       if (people[o].self_report) {
         const secs = pm.pressesOf(b, o);
         pressArrays.push(pm.countBy(secs.map((s) => b.bins.day[Math.min(nBins - 1, Math.floor(s / binS))]), nDays));
@@ -805,6 +809,7 @@ export function create(root, ctx) {
 
   // From the camp (double-click, or a link): add the person and, with a time, mark it.
   ctx.openPerson = (node, bin) => {
+    if (isStaff(node)) return;
     st.moment = bin === undefined ? null : { sec: bin * binS, kind: "time", node };
     if (st.moment) st.day = b.bins.day[Math.min(nBins - 1, bin)];
     rendered = false;
@@ -815,7 +820,7 @@ export function create(root, ctx) {
     const key = state.picked.join(",");
     const pickedChanged = key !== comparedKey;
     comparedKey = key;
-    st.compared = [...state.picked];
+    st.compared = state.picked.filter((i) => !isStaff(i));
     if (st.moment && !st.compared.includes(st.moment.node)) st.moment = null;
     if (state.tab !== "person") { if (pickedChanged) rendered = false; return; }
     const rssiChanged = closeRssi !== state.closeRssi;

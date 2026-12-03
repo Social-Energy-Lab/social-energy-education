@@ -64,8 +64,11 @@ export class Sim {
     this.force = new Float64Array(home.length);
   }
 
-  /** Advance by `substeps`; `weights` maps pairKey(a, b) to a tie weight in (0, 1]. */
-  step(weights, visible, substeps = 4) {
+  /**
+   * Advance by `substeps`; `weights` maps pairKey(a, b) to a tie weight in (0, 1]. A node with
+   * `active[i]` 0 is left out: it neither moves nor pushes, as if it were not there.
+   */
+  step(weights, visible, substeps = 4, active = null) {
     const { n, pos, vel, home, force } = this;
     // Parse the springs once per call, not once per substep.
     const springs = [];
@@ -81,9 +84,11 @@ export class Sim {
       }
       // Repulsion between every pair, weaker when either one is unseen.
       for (let i = 0; i < n; i++) {
+        if (active && !active[i]) continue;
         const xi = pos[2 * i];
         const yi = pos[2 * i + 1];
         for (let j = i + 1; j < n; j++) {
+          if (active && !active[j]) continue;
           const dx = pos[2 * j] - xi;
           const dy = pos[2 * j + 1] - yi;
           const d = Math.max(Math.hypot(dx, dy), 1e-6);
@@ -110,6 +115,7 @@ export class Sim {
         force[2 * j + 1] -= f * dy;
       }
       for (let i = 0; i < n; i++) {
+        if (active && !active[i]) continue;
         let vx = (vel[2 * i] + 0.25 * force[2 * i]) * 0.7;
         let vy = (vel[2 * i + 1] + 0.25 * force[2 * i + 1]) * 0.7;
         const speed = Math.hypot(vx, vy);

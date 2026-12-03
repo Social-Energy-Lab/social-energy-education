@@ -312,3 +312,45 @@ test("soundMix splits the power into low, voice and high", () => {
   assert.equal(m.soundMix(null), null);
   assert.equal(m.soundMix([1, 2, null, 4, 5, 6]), null);
 });
+
+// ---- staff -------------------------------------------------------------------------------------
+
+test("staffMask reads the bundle's staff marks", () => {
+  assert.deepEqual([...m.staffMask({ nodes: [{ course: 0 }, { course: -1, staff: true }] })], [0, 1]);
+});
+
+test("withoutNodes drops every row that touches a dropped node and keeps the order", () => {
+  const p = m.withoutNodes(B, Uint8Array.from([0, 0, 0, 1]));
+  assert.deepEqual([[...p.pairs.bin], [...p.pairs.a], [...p.pairs.b], [...p.pairs.rssi]],
+    [[0, 0, 1, 2], [0, 0, 0, 0], [1, 2, 1, 1], [-60, -70, -62, -55]]);
+  assert.deepEqual([[...p.seen.bin], [...p.seen.node]], [[0, 0, 0, 1, 1, 1, 2, 2], [0, 1, 2, 0, 1, 2, 0, 1]]);
+  assert.ok(p.pairs.rssi instanceof Int8Array);
+  assert.equal(p.bins, B.bins);
+  const q = m.withoutNodes(B, Uint8Array.from([0, 0, 1, 0]));
+  assert.deepEqual([[...q.presses.sec], [...q.presses.node]], [[10, 100], [0, 1]]);
+  assert.deepEqual([...q.pairs.bin], [0, 1, 2]);
+  assert.deepEqual([...q.rooms.node], [0, 1, 0]);
+});
+
+test("ties per counted person: a tie to someone not counted adds to the counted end only", () => {
+  const p = { windowBins: 3, closeRssi: -80, minBins: 1 };
+  assert.deepEqual([...m.tiesSeries(B, p, 3, N, NBINS)], [1.5, 0]);
+  const s = m.tiesSeries(B, p, 3, N, NBINS, Uint8Array.from([1, 1, 1, 0]));
+  assert.ok(Math.abs(s[0] - 5 / 3) < 1e-12, String(s[0]));
+  assert.ok(Number.isNaN(s[1])); // only the uncounted node 3 heard
+});
+
+test("company at a press leaves uncounted pressers out of both means", () => {
+  const c = m.companyByPhase(B, -65, N, NBINS, 2, 300, Uint8Array.from([1, 1, 0, 1]));
+  assert.deepEqual(c.nPress, [2, 0]);
+  assert.deepEqual(c.atPress, [1, null]);
+  assert.deepEqual(c.ordinary, [1, 1]);
+});
+
+test("the staff switch travels in the link", () => {
+  const defaults = { closeRssi: -65, minMinutes: 15, windowMinutes: 120 };
+  const hash = m.viewToHash({ bin: 5, picked: [], ...defaults, course: null, staff: true }, defaults);
+  assert.equal(hash, "t=5&staff=1");
+  assert.equal(m.hashToView(hash).staff, true);
+  assert.equal(m.hashToView("t=5").staff, undefined);
+});

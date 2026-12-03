@@ -72,6 +72,23 @@ test("two coincident nodes do not produce NaN", () => {
   assert.ok(Array.from(s.pos).every(Number.isFinite));
 });
 
+test("an inactive node pushes nobody and stays put; the others move as if it were absent", () => {
+  // Nodes 0 and 1 near each other; node 2 sits between them but is inactive.
+  const home = Float32Array.from([-0.05, 0, 0.05, 0, 0, 0]);
+  const withIt = new Sim(home, 4);
+  const without = new Sim(home.slice(0, 4), 4);
+  withIt.pos.set(without.pos, 0);
+  const p2 = [withIt.pos[4], withIt.pos[5]];
+  const vis = Uint8Array.from([1, 1, 1]);
+  const active = Uint8Array.from([1, 1, 0]);
+  for (let i = 0; i < 20; i++) {
+    withIt.step(new Map(), vis, 4, active);
+    without.step(new Map(), vis.slice(0, 2), 4);
+  }
+  for (let k = 0; k < 4; k++) assert.ok(Math.abs(withIt.pos[k] - without.pos[k]) < 1e-6);
+  assert.deepEqual([withIt.pos[4], withIt.pos[5]], p2);
+});
+
 test("fitView keeps every node inside the box, clear of the top band", () => {
   // Nodes spread wider than the default scale allows: x in [-2, 2], y in [-1, 3].
   const pos = Float32Array.from([-2, -1, 2, 3, 0, 0]);

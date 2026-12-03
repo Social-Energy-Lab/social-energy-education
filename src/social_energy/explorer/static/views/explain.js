@@ -4,8 +4,10 @@ export function explanations(ctx) {
   const qa = meta.qa || {};
   const n = (k) => (qa[k] ?? 0).toLocaleString("en-GB");
   const set = (id, html) => { document.getElementById(id).innerHTML = html; };
+  const nStaff = meta.nodes.filter((x) => x.staff).length;
   const filters =
     "Only participants who consented to the beacon module are shown, outside exclusion windows. " +
+    (nStaff ? `<b>Include staff</b> adds the ${nStaff} staff members (course leaders and the rest of the academy team) who consented to the beacons, as hollow rings, with their ties, rooms and presses; averages stay per participant. ` : "") +
     "Nobody is labelled: dots are shuffled and carry no study ID.";
   set("explain-network", `
     <p>Each dot is one participant, coloured by course. A line joins two people whose strongest
@@ -24,7 +26,7 @@ export function explanations(ctx) {
     <p>The line below is today's share of ties that cross courses, every 30 minutes, against the
     share expected if the people heard at that moment mixed at random.</p>`);
   set("explain-zones", `
-    <p>Participants per zone across the current camp day. A person is placed in the room whose
+    <p>Participants per zone across the current camp day${nStaff ? " (and staff, when they are included)" : ""}. A person is placed in the room whose
     tag they heard most in a 5-minute bin; <i>not placed</i> means their tag was heard but no room
     tag often enough. Rooms without a tag never appear. Click a zone to show only the people in it
     at the playhead.</p>`);
@@ -45,7 +47,7 @@ export function explanations(ctx) {
     were heard) every 30 minutes, and the number of tags heard per 5 minutes. Shaded spans mark
     known coverage problems; a drop there means fewer scans, not fewer encounters. Yellow dots
     are day notes. Click anywhere to jump.</p>
-    <p>Bundle: ${meta.nodes.length} participants, ${meta.files.pairs.count.toLocaleString("en-GB")}
+    <p>${nStaff ? "With staff shown, a participant's ties to staff count in their ties, but the mean is still over participants; staff tags count in the tags heard. " : ""}Bundle: ${meta.nodes.length - nStaff} participants${nStaff ? ` and ${nStaff} staff` : ""}, ${meta.files.pairs.count.toLocaleString("en-GB")}
     pair readings at or above ${meta.rssi_floor} dBm; dropped at export: ${n("pairs_no_node")} pair
     readings without a participant at one end, ${n("rooms_dropped")} room readings.</p>`);
   if (document.getElementById("explain-sound")) set("explain-sound", `

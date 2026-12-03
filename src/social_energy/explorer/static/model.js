@@ -42,6 +42,50 @@ export function decode(meta, buffers) {
   return out;
 }
 
+/** 1 for every node the bundle marks as staff (meta.nodes[i].staff); all 0 in a bundle without. */
+export function staffMask(meta) {
+  return Uint8Array.from(meta.nodes, (n) => (n.staff ? 1 : 0));
+}
+
+/** The bundle without the rows that touch a dropped node (drop[node] = 1): pairs with one at
+ *  either end, and their seen, rooms and presses rows. Sort order is kept; other tables are
+ *  shared. With the staff dropped this is exactly the participants-only bundle. */
+export function withoutNodes(b, drop) {
+  const keep = (cols, ok) => {
+    const idx = [];
+    for (let i = 0; i < ok.length; i++) if (ok[i]) idx.push(i);
+    return Object.fromEntries(Object.entries(cols).map(([k, arr]) => {
+      const out = new arr.constructor(idx.length);
+      idx.forEach((j, i) => { out[i] = arr[j]; });
+      return [k, out];
+    }));
+  };
+  const mask = (n, f) => Uint8Array.from({ length: n }, (_, i) => (f(i) ? 1 : 0));
+  return {
+    ...b,
+    pairs: keep(b.pairs, mask(b.pairs.bin.length, (i) => !drop[b.pairs.a[i]] && !drop[b.pairs.b[i]])),
+    seen: keep(b.seen, mask(b.seen.bin.length, (i) => !drop[b.seen.node[i]])),
+    rooms: keep(b.rooms, mask(b.rooms.bin.length, (i) => !drop[b.rooms.node[i]])),
+    presses: keep(b.presses, mask(b.presses.sec.length, (i) => !drop[b.presses.node[i]])),
+  };
+}
+
+// Staff (meta.nodes[i].staff) are in the bundle but off by default: the app keeps the bundle twice,
+// with and without the rows that touch them, and shows the second until the staff switch is on.
+// Off, every view sees exactly the participants-only data the analyses use.
+export function staffContext(ctx, bAll) {
+  const isStaff = staffMask(ctx.meta);
+  const hasStaff = isStaff.some((v) => v);
+  const bPart = hasStaff ? withoutNodes(bAll, isStaff) : bAll;
+  Object.assign(ctx, {
+    isStaff, hasStaff, bAll, bPart, b: bPart, showStaff: false,
+    // Averages are over participants: a staff member counts only as someone a participant is near.
+    counted: Uint8Array.from(isStaff, (v) => 1 - v),
+    nParticipants: isStaff.length - isStaff.reduce((s, v) => s + v, 0),
+    hidden: (i) => isStaff[i] === 1 && !ctx.showStaff,
+  });
+}
+
 /** First index i with sorted[i] >= value. */
 export function lowerBound(sorted, value) {
   let lo = 0;
@@ -159,21 +203,23 @@ export function closeCounts(b, closeRssi, nNodes, nBins) {
   return out;
 }
 
-/** Mean close others at a press against the pressers' ordinary seen bins, per phase. */
-export function companyByPhase(b, closeRssi, nNodes, nBins, nPhases, binSeconds = 300) {
+/** Mean close others at a press against the pressers' ordinary seen bins, per phase. With
+ *  `counted` (1 per node), only counted people's presses and bins enter the means; the others
+ *  still count as close others. */
+export function companyByPhase(b, closeRssi, nNodes, nBins, nPhases, binSeconds = 300, counted = null) {
   const close = closeCounts(b, closeRssi, nNodes, nBins);
   const pressSum = new Array(nPhases).fill(0);
   const nPress = new Array(nPhases).fill(0);
   for (let i = 0; i < b.presses.sec.length; i++) {
     const k = Math.floor(b.presses.sec[i] / binSeconds);
-    if (k >= nBins) continue;
+    if (k >= nBins || (counted && !counted[b.presses.node[i]])) continue;
     const ph = b.bins.phase[k];
     pressSum[ph] += close[k * nNodes + b.presses.node[i]];
     nPress[ph] += 1;
   }
   // Ordinary bins: those of the participants who pressed at least once, as in the analysis.
   const pressed = new Uint8Array(nNodes);
-  for (const n of b.presses.node) pressed[n] = 1;
+  for (const n of b.presses.node) if (!counted || counted[n]) pressed[n] = 1;
   const ordSum = new Array(nPhases).fill(0);
   const nOrd = new Array(nPhases).fill(0);
   for (let i = 0; i < b.seen.bin.length; i++) {
@@ -228,8 +274,10 @@ export function perHour(b, binSeconds, nHours) {
 }
 
 /** Mean ties per visible node (2E/N) for windows ending every stepBins; NaN when nobody heard.
+ *  With `counted` (1 per node), the mean is over the counted people heard, and a tie counts once
+ *  for each counted end: a tie to someone not counted still adds to the counted one's ties.
  *  One pass with a sliding window, so a slider can redraw it while it moves. */
-export function tiesSeries(b, { windowBins, closeRssi, minBins }, stepBins, nNodes, nBins) {
+export function tiesSeries(b, { windowBins, closeRssi, minBins }, stepBins, nNodes, nBins, counted = null) {
   const steps = Math.floor(nBins / stepBins);
   const out = new Float64Array(steps);
   const p = b.pairs;
@@ -239,23 +287,25 @@ export function tiesSeries(b, { windowBins, closeRssi, minBins }, stepBins, nNod
   let ties = 0;
   let heard = 0;
   let pIn = 0, pOut = 0, sIn = 0, sOut = 0;
+  const counts = (n) => (counted ? counted[n] : 1);
   const pairDelta = (i, d) => {
     if (p.rssi[i] < closeRssi) return;
     const key = p.a[i] * 65536 + p.b[i];
     const before = pairCount.get(key) ?? 0;
     const after = before + d;
     if (after) pairCount.set(key, after); else pairCount.delete(key);
-    if (before < minBins && after >= minBins) ties++;
-    if (before >= minBins && after < minBins) ties--;
+    const ends = counts(p.a[i]) + counts(p.b[i]);
+    if (before < minBins && after >= minBins) ties += ends;
+    if (before >= minBins && after < minBins) ties -= ends;
   };
   for (let k = 0; k < steps; k++) {
     const endBin = (k + 1) * stepBins;
     const startBin = Math.max(0, endBin - windowBins);
     for (; pIn < p.bin.length && p.bin[pIn] < endBin; pIn++) pairDelta(pIn, 1);
     for (; pOut < pIn && p.bin[pOut] < startBin; pOut++) pairDelta(pOut, -1);
-    for (; sIn < s.bin.length && s.bin[sIn] < endBin; sIn++) if (seenCount[s.node[sIn]]++ === 0) heard++;
-    for (; sOut < sIn && s.bin[sOut] < startBin; sOut++) if (--seenCount[s.node[sOut]] === 0) heard--;
-    out[k] = heard ? (2 * ties) / heard : NaN;
+    for (; sIn < s.bin.length && s.bin[sIn] < endBin; sIn++) if (seenCount[s.node[sIn]]++ === 0) heard += counts(s.node[sIn]);
+    for (; sOut < sIn && s.bin[sOut] < startBin; sOut++) if (--seenCount[s.node[sOut]] === 0) heard -= counts(s.node[sOut]);
+    out[k] = heard ? ties / heard : NaN;
   }
   return out;
 }
@@ -396,6 +446,7 @@ export function viewToHash(view, defaults) {
   if (view.course !== null && view.course !== undefined) q.push(`course=${view.course}`);
   if (view.person !== null && view.person !== undefined) q.push(`person=${view.person}`);
   if (view.item !== null && view.item !== undefined) q.push(`item=${view.item}`);
+  if (view.staff) q.push("staff=1");
   return q.join("&");
 }
 
@@ -414,6 +465,7 @@ export function hashToView(hash) {
     if (v !== null) out[name] = v;
   }
   if (h.get("person")) out.person = h.get("person");
+  if (h.get("staff") === "1") out.staff = true;
   return out;
 }
 

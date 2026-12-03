@@ -11,7 +11,7 @@ const LEVEL_MIN = [60, 300];
 const LEVEL_NAME = ["new", "acquainted", "close"];
 
 export function create(el, ctx) {
-  const { meta, b } = ctx;
+  const { meta } = ctx;
   const binMin = meta.bin_seconds / 60;
   let histKey = "";
   let history = null;
@@ -35,19 +35,20 @@ export function create(el, ctx) {
       return;
     }
     const key = [Math.floor(state.bin), p.closeRssi, p.minBins, p.windowBins, state.picked.join(","),
-      state.item, changed.has("theme")].join("|");
+      state.item, changed.has("theme"), ctx.showStaff].join("|");
     if (key === lastKey) return;
     lastKey = key;
+    const { b } = ctx;
 
     const bin = Math.floor(state.bin);
     const startBin = Math.max(0, p.endBin - p.windowBins);
-    const hk = `${p.closeRssi}|${startBin}`;
+    const hk = `${p.closeRssi}|${startBin}|${ctx.showStaff}`;
     if (hk !== histKey) {
       histKey = hk;
       history = pairHistory(b, p.closeRssi, startBin);
     }
-    if (sharedKey !== p.closeRssi) {
-      sharedKey = p.closeRssi;
+    if (sharedKey !== `${p.closeRssi}|${ctx.showStaff}`) {
+      sharedKey = `${p.closeRssi}|${ctx.showStaff}`;
       shared = sharedMoments(b, p.closeRssi, SHARED_S, meta.bin_seconds);
     }
     const vis = new Uint8Array(ctx.nNodes);
@@ -121,11 +122,11 @@ export function create(el, ctx) {
             `${t ? `<b>${t.bins * binMin} min</b> now` : "<span class='muted'>not close now</span>"}` +
             `<br><span class="muted">${before ? `${hours(before)} before` : "never before"}</span></td>`;
         }).join("");
-        return `<tr><th>${name(i)} <span class="muted">${esc(ctx.courseName(ctx.nodeCourse[i]))}</span></th>${cells}</tr>`;
+        return `<tr><th>${name(i)} <span class="muted">${esc(ctx.groupName(i))}</span></th>${cells}</tr>`;
       }).join("");
       parts.push(`<div class="picked">
         <div class="chips">${picked.map((i) => `<span class="chip"><b>${name(i)}</b>
-          ${ctx.openPerson ? `<button type="button" data-open="${i}" title="Open in the person view">open</button>` : ""}
+          ${ctx.openPerson && !ctx.isStaff?.[i] ? `<button type="button" data-open="${i}" title="Open in the person view">open</button>` : ""}
           <button type="button" data-unpick="${i}" aria-label="Remove ${name(i)}">×</button></span>`).join("")}
           <button type="button" class="clear">clear</button></div>
         ${picked.length > 1 ? `<table class="pairs"><tr><th></th>${head}</tr>${rows}</table>
@@ -136,8 +137,8 @@ export function create(el, ctx) {
     // People in the frame, most ties first.
     const people = f.people.slice().sort((x, y) => y.ties - x.ties || x.node - y.node);
     const rows = people.map(({ node: i, ties, levels }) => `<tr data-node="${i}" class="${picked.includes(i) ? "on" : ""}">
-      <td><span class="swatch" style="background:${ctx.nodeCourse[i] < 0 ? ctx.colors.unknown : ctx.colors.course[ctx.nodeCourse[i]]}"></span>${name(i)}</td>
-      <td>${esc(ctx.courseName(ctx.nodeCourse[i]))}</td><td>${place(i)}</td>
+      <td><span class="swatch" style="${ctx.isStaff?.[i] ? `background:${ctx.colors.surface};box-shadow:inset 0 0 0 2px ${ctx.colors.ink2}` : `background:${ctx.nodeCourse[i] < 0 ? ctx.colors.unknown : ctx.colors.course[ctx.nodeCourse[i]]}`}"></span>${name(i)}</td>
+      <td>${esc(ctx.groupName(i))}</td><td>${place(i)}</td>
       <td class="num">${ties}</td><td class="num">${levels[0] || ""}</td>
       <td class="num">${pressCount[i] || ""}</td></tr>`).join("");
 
