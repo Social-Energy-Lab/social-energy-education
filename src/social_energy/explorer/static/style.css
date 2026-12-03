@@ -85,7 +85,6 @@ h2 { font-size: 13px; margin: 0 0 8px; font-weight: 600; color: var(--ink-2); te
   padding: 10px 20px 8px;
 }
 .top-right { display: flex; align-items: center; gap: 12px; font-size: 12px; }
-.top-right .classic { color: var(--ink-3); }
 .top-right button { font: inherit; font-size: 13px; color: var(--ink-1); background: var(--surface-0); border: 1px solid var(--rule); border-radius: 6px; padding: 3px 8px; cursor: pointer; }
 .title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .badge { font-size: 12px; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--rule); color: var(--ink-2); }
