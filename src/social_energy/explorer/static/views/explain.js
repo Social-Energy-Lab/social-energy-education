@@ -100,6 +100,9 @@ export function personExplanations(ctx) {
   const set = (id, html) => { document.getElementById(id).innerHTML = html; };
   const r = P.moment_rule;
   set("explain-picker", `
+    <p>One column per person compared: the people picked on the Camp page. Add people with
+    "+ Add people", remove them with ×, and move a column with ‹ ›. Click a press, a yellow
+    dot or any time on a timeline to see everyone at that minute.</p>
     <p>Every participant with a beacon dot, by the same shuffled number as in the camp view. The
     number carries no study ID and changes with every export. Filter by course and by
     <b>membrane type</b>: high or low trust in life and lust for life, split at the camp's median
@@ -152,8 +155,16 @@ export function personExplanations(ctx) {
     (electives, rehearsals, sport…) both were placed at by their room tag, for most of the
     item; whole-camp items are left out, since everyone was at them. Close range is physical
     nearness, a proxy for shared time, not proof of talking or of a friendship.</p>
-    <p>"open" goes to that person, with their membranes, and the breadcrumb at the top comes back.
-    "Pick … in the camp" picks this person and their five closest, for the network, the frame and
-    the Self-reports view.</p>`);
+    <p>The small + at the end of a row adds that person as a column (✓ once they are in). "Compare … with their 5 closest" replaces the
+    columns with this person and their five closest; they are then also picked on the Camp page.</p>`);
+  set("explain-at", `
+    <p>The minute you clicked on one timeline, for everyone compared. For each person: whether
+    they were close to the clicked person in those 5 minutes (very close: a signal well above the
+    close-range setting), where they were placed, whether they pressed the button within 5
+    minutes, and their skin responses per minute from 15 minutes before to 15 after. All traces
+    in the row share one scale, so a rise in one column reads against the others.</p>
+    <p>A rise at the same minute in several people is a clue worth following, not proof: the
+    analysis of the whole camp found no rise in skin response at presses, and the device clocks
+    can be off by minutes where shaded.</p>`);
   void meta;
 }

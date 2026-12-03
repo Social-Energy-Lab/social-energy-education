@@ -1,4 +1,5 @@
-// On the hosted copy: who is signed in, with links to sign out and (for admins) to manage users.
+// On the hosted copy: who is signed in, with links to sign out and (for admins) to manage users,
+// inside the top-right menu.
 // The local `explore` has no sign-in service, so /auth/me is missing there and nothing is shown.
 async function account() {
   const el = document.getElementById("account");
@@ -10,9 +11,13 @@ async function account() {
   } catch { /* local: no service */ }
   if (!me) return;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  el.innerHTML = `${esc(me.name)}` +
-    (me.role === "admin" ? ` · <a href="auth/admin">manage users</a>` : "") +
-    ` · <a href="auth/logout">sign out</a>`;
+  // The menu at the top right carries the account: who is signed in, inviting and managing
+  // researchers (admins), signing out.
+  el.innerHTML = `<p class="muted small">Signed in as <b>${esc(me.name)}</b></p>` +
+    (me.role === "admin" ? `<a href="auth/admin">Invite and manage researchers</a>` : "") +
+    `<a href="auth/logout">Sign out</a><hr>`;
+  const summary = document.getElementById("account-summary");
+  if (summary) summary.textContent = `${me.name} ▾`;
   el.hidden = false;
 }
 account();

@@ -122,3 +122,30 @@ test("runs of equal keys", () => {
   assert.deepEqual(p.runs(1, 3, (k) => keys[k]), [[1, 2, 1], [2, 3, 2]]);
   assert.deepEqual(p.runs(3, 3, (k) => keys[k]), []);
 });
+
+// ---- comparing people at one moment -----------------------------------------------------------
+
+test("at the clicked minute: the clicked person is marked, others get closeness, place and press gap", () => {
+  // Node 0 pressed at 10 s (bin 0). Node 1 was close to 0 at -60 and pressed at 100 s; node 2 at -70.
+  const at = (o, rssi) => p.atMoment(B, { node: 0, sec: 10 }, o, rssi, 300, 6);
+  assert.deepEqual(at(0, -65), { self: true, rssi: null, loc: 0, pressGap: 0 });
+  assert.deepEqual(at(1, -65), { self: false, rssi: -60, loc: 1, pressGap: 90 });
+  // Node 2 is below the close threshold: not close, no room tag, no press near.
+  assert.deepEqual(at(2, -65), { self: false, rssi: null, loc: -1, pressGap: null });
+  assert.deepEqual(at(2, -80), { self: false, rssi: -70, loc: -1, pressGap: null });
+});
+
+test("closeness in plain words: very close a few dB above the threshold, close at it", () => {
+  assert.equal(p.closeWords(-55, -65), "very close");
+  assert.equal(p.closeWords(-59, -65), "very close");
+  assert.equal(p.closeWords(-60, -65), "close");
+  assert.equal(p.closeWords(-65, -65), "close");
+  assert.equal(p.closeWords(null, -65), "not close");
+});
+
+test("a gap in seconds reads as minutes before or after", () => {
+  assert.equal(p.gapWords(0), "at the same time");
+  assert.equal(p.gapWords(90), "1.5 min after");
+  assert.equal(p.gapWords(-120), "2 min before");
+  assert.equal(p.gapWords(null), "");
+});

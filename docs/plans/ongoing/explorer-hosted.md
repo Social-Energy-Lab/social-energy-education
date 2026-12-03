@@ -43,8 +43,13 @@ own login, and sees the same data as `social-energy explore` shows locally
   room items shared, open to dive in); the picked people one row each in Self-reports (presses
   and EDA moments); the sound over the whole camp with the frequency mix (below 300 Hz, voice
   range, above 4000 Hz) under the loudness.
-- **Remove the classic view** (`classic.html`, `classic.js`, `classic.css`) after the next field
-  phase, once nobody asks for it.
+- Álvaro's look on 3 Dec 2026 (PRs #58 and the people-page branch): the network moves and glows
+  like the public site's hero (one `layout.js`, kept identical by a test); Camp and People are two
+  full pages; the people page compares 1–N people in lined-up columns, and a clicked minute shows
+  everyone compared at it; plain words with the technical term on hover; a "?" per panel instead
+  of the "What am I looking at?" folds; the less-used settings under "More settings" and the
+  account and theme under one menu at the top right; the classic layout removed (button and
+  code), on his word; the team-view banner dropped. Deployed after his local look.
 - Not yet: ready-made starting points (a question that sets day, time and view), presentation
   mode (full screen, bigger text, arrow keys through bookmarked moments), a key under every
   view.
