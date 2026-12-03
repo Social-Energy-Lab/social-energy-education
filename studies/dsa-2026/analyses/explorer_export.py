@@ -11,9 +11,14 @@ Inputs and filters are those analyses' own, unchanged:
   explorer's close-range slider can range over everything the build kept.
 - Press episodes from ``self_report_context.press_episodes`` (``self_report`` consent).
 - Nodes: participants with ``beacons`` consent. Their course comes from the spine.
+- Staff nodes: everyone else in the spine with ``beacons`` consent (course and academy leaders,
+  the rest of the team), marked as staff and without a course. The explorer hides them, and
+  every row that touches them, until its staff switch is turned on, so by default it shows the
+  analyses' participants-only data. Their presses come in under the same ``self_report``
+  consent; nothing else about them (survey, interview, EDA, age, gender) enters the bundle.
 
 The **person view** (``social_energy.explorer.person``) adds, per node and each only for people
-who consented to its module (staff are never nodes):
+who consented to its module (staff never have one):
 
 - Survey (``survey``): the trust and lust composites from ``confirmatory.py``
   (``composites.parquet``), every block B and C scale and gradient score from
@@ -48,7 +53,7 @@ study IDs, but it is pseudonymised individual data about minors: team use only, 
 The team bundle stays internal; the public route is ``site_export.py``, which never reads the
 person data.
 
-    uv run --extra analysis python studies/dsa-2026/analyses/explorer_export.py
+    uv run --extra analysis python studies/dsa-2026/analyses/explorer_export.py [--out DIR]
     uv run social-energy explore studies/dsa-2026/study.yaml
 """
 
@@ -271,12 +276,13 @@ def description_inputs(layout, spine: Spine, tz: ZoneInfo) -> tuple[pl.DataFrame
 
 def person_data(layout, study: StudyConfig, spine: Spine, nodes: list[str]) -> PersonData:
     participants = {p.ref for p in spine.people if p.role == "participant"}
-    consent = {
-        m: frozenset(participants & {f"person:{p}" for p in spine.consented(m)})
-        for m in ("survey", "interview_in_person", "eda", "self_report")
-    }
+    # Staff nodes share only the self-report module: their presses, under their own consent.
+    may = {m: participants for m in ("survey", "interview_in_person", "eda")}
+    may["self_report"] = set(nodes)
+    consent = {m: frozenset(who & {f"person:{p}" for p in spine.consented(m)})
+               for m, who in may.items()}  # fmt: skip
     attributes = {p.ref: {"age": p.age, "gender": p.gender} for p in spine.people
-                  if p.ref in set(nodes)}  # fmt: skip
+                  if p.ref in set(nodes) & participants}  # fmt: skip
     membrane, interviews, coded = membrane_inputs(layout, spine, ZoneInfo(study.timezone))
     descriptions, dqa = description_inputs(layout, spine, ZoneInfo(study.timezone))
     print(dqa)
@@ -329,7 +335,9 @@ def main() -> None:
     spine = Spine.load(layout.spine)
 
     participants = {p.ref for p in spine.people if p.role == "participant"}
-    nodes = sorted(participants & {f"person:{p}" for p in spine.consented("beacons")})
+    beacons = {f"person:{p}" for p in spine.consented("beacons")}
+    nodes = sorted({p.ref for p in spine.people} & beacons)
+    staff = frozenset(nodes) - participants
     consented_sr = {f"person:{p}" for p in spine.consented("self_report")}
     course = cp.course_of(spine)
 
@@ -341,25 +349,29 @@ def main() -> None:
     pairs = cp.load_all("pairs").filter(pl.col("a").is_in(nodes) & pl.col("b").is_in(nodes))
     seen = cp.load_all("seen").filter(pl.col("entity").is_in(nodes))
     rooms = cp.load_all("rooms").filter(pl.col("entity").is_in(nodes))
-    presses, qa = sr.press_episodes(layout, spine, participants, consented_sr)
+    presses, qa = sr.press_episodes(layout, spine, set(nodes), consented_sr)
 
     inp = BundleInput(
         t0=start.astimezone(ZoneInfo("UTC")),
         n_bins=n_bins,
         bin_seconds=BIN_SECONDS,
-        nodes={p: course.get(p) for p in nodes},
+        nodes={p: None if p in staff else course.get(p) for p in nodes},
         locations={loc.ref: (loc.label, loc.zone) for loc in spine.locations},
         pairs=pairs.select("a", "b", "bin", "max_rssi"),
         seen=seen.select("entity", "bin"),
         rooms=rooms.select("entity", "bin", "location"),
         presses=presses.select("entity", "t"),
         rssi_floor=study.raw["beacons"]["rssi_threshold_dbm"]["person_tag"],
+        staff=staff,
         persons=person_data(layout, study, spine, nodes),
         sound=sound_inputs(layout),
     )
+    # --out DIR writes elsewhere, e.g. a preview beside the bundle the explorer serves.
     out = layout.derived / "explorer" / "bundle"
+    if "--out" in sys.argv:
+        out = Path(sys.argv[sys.argv.index("--out") + 1])
     meta = write_bundle(inp, out, ex, timezone=study.timezone, mode="team", qa=qa)
-    print(f"{out}: {len(meta['nodes'])} nodes, {meta['n_bins']} bins")
+    print(f"{out}: {len(meta['nodes'])} nodes ({len(staff)} staff), {meta['n_bins']} bins")
     print({k: v for k, v in meta["qa"].items()})
 
 

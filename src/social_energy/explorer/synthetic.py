@@ -285,6 +285,27 @@ def synthetic_persons(inp: BundleInput, seed: int = 0) -> PersonData:
     )
 
 
+#: How many of the demo's people play staff, so the explorer's staff switch has someone to show.
+DEMO_STAFF = 3
+
+
+def with_staff(inp: BundleInput, staff: frozenset[str]) -> BundleInput:
+    """``inp`` with ``staff`` marked as staff: as in a real export, staff keep their beacons and
+    presses but have no course, and no survey, interview, EDA, age, gender or descriptions."""
+    nodes = {p: None if p in staff else c for p, c in inp.nodes.items()}
+    persons = inp.persons
+    if persons is not None:
+        persons = replace(
+            persons,
+            consent={m: v if m == "self_report" else frozenset(v) - staff
+                     for m, v in persons.consent.items()},
+            attributes={p: a for p, a in persons.attributes.items() if p not in staff},
+            descriptions=None if persons.descriptions is None
+            else persons.descriptions.filter(~pl.col("entity").is_in(list(staff))),
+        )  # fmt: skip
+    return replace(inp, nodes=nodes, staff=staff, persons=persons)
+
+
 def demo_bundle(out_dir: Path, config: ExplorerConfig, *, timezone: str, seed: int = 0) -> Path:
     """A synthetic team-style bundle with the person view, for ``social-energy explore --demo``."""
     spec = CampSpec(
@@ -296,5 +317,6 @@ def demo_bundle(out_dir: Path, config: ExplorerConfig, *, timezone: str, seed: i
     # Spread the people over the study's own course keys, so the legend matches its names.
     keys = list(config.courses) or ["1", "2"]
     inp = replace(inp, nodes={p: keys[i % len(keys)] for i, p in enumerate(sorted(inp.nodes))})
+    inp = with_staff(inp, frozenset(sorted(inp.nodes)[-DEMO_STAFF:]))
     write_bundle(inp, out_dir, config, timezone=timezone, mode="synthetic", seed=seed)
     return out_dir

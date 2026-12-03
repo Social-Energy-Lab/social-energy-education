@@ -127,6 +127,37 @@ def test_nodes_are_shuffled(tmp_path):
     assert [n["course"] for n in meta["nodes"]] != list(range(20))
 
 
+def test_staff_are_marked_and_keep_their_rows(tmp_path):
+    inp = BundleInput(**{**_golden().__dict__, "staff": frozenset({"person:4"})})
+    meta = write_bundle(inp, tmp_path / "b", CONFIG, timezone="UTC")
+    _, cols = read_bundle(tmp_path / "b")
+    staff = [i for i, n in enumerate(meta["nodes"]) if n.get("staff")]
+    assert len(staff) == 1
+    assert meta["nodes"][staff[0]]["course"] == -1  # person:4, course not known
+    # The 3-4 pair at bin 2 is kept and touches the staff node: the app hides it, not the export.
+    p = cols["pairs"]
+    assert [int(k) for k, a, b in zip(p["bin"], p["a"], p["b"], strict=True)
+            if staff[0] in (int(a), int(b))] == [2]  # fmt: skip
+
+
+def test_participants_only_bundle_has_no_staff_key(golden):
+    meta, *_ = golden
+    assert all(set(n) == {"course"} for n in meta["nodes"])
+
+
+@pytest.mark.parametrize("mode", ["public", "site"])
+def test_staff_are_refused_outside_team_bundles(tmp_path, mode):
+    inp = BundleInput(**{**_golden().__dict__, "staff": frozenset({"person:4"})})
+    with pytest.raises(ValueError, match="staff"):
+        write_bundle(inp, tmp_path / "b", CONFIG, timezone="UTC", mode=mode)
+
+
+def test_staff_must_be_nodes(tmp_path):
+    inp = BundleInput(**{**_golden().__dict__, "staff": frozenset({"person:77"})})
+    with pytest.raises(ValueError, match="node"):
+        write_bundle(inp, tmp_path / "b", CONFIG, timezone="UTC")
+
+
 def test_bundle_inside_repo_is_refused():
     with pytest.raises(DataRootError):
         write_bundle(_golden(), REPO_ROOT / "bundle", CONFIG, timezone="UTC")
