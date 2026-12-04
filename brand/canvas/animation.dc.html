@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Membrane animation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 720px; height: 900px; box-sizing: border-box; background: #FFFFFF; color: #1F1410; font-family: Manrope, system-ui, sans-serif; display: flex; flex-direction: column">
+<svg viewBox="-330 -300 660 600" width="720" height="640" role="img" aria-label="A membrane ring that breathes, shifts its thickness, meets and trades places with similar rings, then settles into the Social Energy Lab mark" style="display: block; flex: none">
+<defs>
+<linearGradient id="memb" gradientUnits="userSpaceOnUse" x1="{{gx1}}" y1="{{gy1}}" x2="{{gx2}}" y2="{{gy2}}">
+<stop offset="0" style="stop-color: {{c0}}"></stop>
+<stop offset="0.5" style="stop-color: {{c1}}"></stop>
+<stop offset="1" style="stop-color: {{c2}}"></stop>
+</linearGradient>
+</defs>
+<g transform="{{zoom}}">
+<sc-for list="{{rings}}" as="r" hint-placeholder-count="4">
+<path d="{{r.d}}" fill="url(#memb)" opacity="{{r.op}}"></path>
+</sc-for>
+</g>
+<text x="0" y="212" style="font-family: Manrope, system-ui, sans-serif; font-weight: 800; font-size: 34px; letter-spacing: -0.5px; text-anchor: middle; fill: #1F1410; opacity: {{wordOp}}">Social Energy Lab</text>
+</svg>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 4px 32px 28px">
+<div style="display: flex; gap: 8px">
+<sc-for list="{{phases}}" as="p" hint-placeholder-count="4">
+<button type="button" onClick="{{p.jump}}" aria-label="Jump to {{p.name}}" style="flex: {{p.flex}} 1 0px; min-width: 0; height: 56px; border: 0; border-radius: 10px; background: {{p.bg}}; color: {{p.fg}}; padding: 10px 12px; font: 700 14px Manrope, system-ui, sans-serif; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between">
+<span>{{p.name}}</span>
+<span style="display: block; width: 100%; height: 3px; border-radius: 2px; background: {{p.track}}; overflow: hidden"><span style="display: block; height: 3px; width: {{p.pct}}%; background: {{p.fg}}"></span></span>
+</button>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 24px">
+<p style="margin: 0; font-size: 17px; line-height: 1.4; font-weight: 500; color: #3A2A24">{{desc}}</p>
+<div style="display: flex; align-items: center; gap: 14px; flex: none">
+<span style="font-size: 14px; color: #6E5F58; font-variant-numeric: tabular-nums; white-space: nowrap">{{clock}}</span>
+<button type="button" onClick="{{toggle}}" aria-label="{{toggleLabel}}" style="width: 48px; height: 48px; border-radius: 24px; border: 1.5px solid #D9CFCA; background: transparent; color: #1F1410; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<sc-if value="{{playing}}" hint-placeholder-val="{{ true }}">
+<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 3v12M13 3v12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none"></path></svg>
+</sc-if>
+<sc-if value="{{paused}}" hint-placeholder-val="{{ false }}">
+<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 3l10 6-10 6z" fill="currentColor"></path></svg>
+</sc-if>
+</button>
+</div>
+</div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<sc-for list="{{swatches}}" as="w" hint-placeholder-count="6">
+<button type="button" onClick="{{w.pick}}" aria-pressed="{{w.pressed}}" style="flex: 1 1 0px; min-width: 0; height: 44px; border-radius: 22px; border: {{w.border}}; background: #FFFFFF; color: #1F1410; padding: 0 10px 0 6px; display: flex; align-items: center; gap: 8px; font: 700 13px Manrope, system-ui, sans-serif; cursor: pointer">
+<span style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: {{w.grad}}"></span>
+<span>{{w.name}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["sun","ember","dusk","citrus","blue","aurora"],"default":"aurora"},"$preview":{"width":720,"height":900}}'>
+class Component extends DCLogic {
+  palettes() {
+    return [
+      { key: 'sun', name: 'Sun', c: ['#D7191C', '#F25C05', '#FFB627'] },
+      { key: 'ember', name: 'Ember', c: ['#8E0F1A', '#D62828', '#F77F00'] },
+      { key: 'dusk', name: 'Dusk', c: ['#C2185B', '#F4511E', '#FFA000'] },
+      { key: 'citrus', name: 'Citrus', c: ['#FF3D3D', '#FF7E5F', '#FFC371'] },
+      { key: 'blue', name: 'Blue', c: ['#0000FF', '#2B4FF0', '#6A8BFF'] },
+      { key: 'aurora', name: 'Aurora', c: ['#2B4FF0', '#B5179E', '#F4511E'] },
+    ];
+  }
+  componentDidMount() {
+    const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.DUR = 17.5;
+    this.T = reduce ? 16.9 : 0;
+    this.playing = !reduce;
+    this.last = performance.now();
+    const tick = (now) => {
+      const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
+      this.last = now;
+      if (this.playing) {
+        this.T = (this.T + dt) % this.DUR;
+        this.setState({ T: this.T });
+      }
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+    this.setState({ T: this.T, playing: this.playing });
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+  }
+  sm(x) {
+    const c = Math.min(1, Math.max(0, x));
+    return c * c * (3 - 2 * c);
+  }
+  ring(cx, cy, R, tf) {
+    const n = 150, pts = [];
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      const t = Math.max(1.4, tf(a));
+      pts.push([a, R + t / 2, Math.max(0.5, R - t / 2)]);
+    }
+    const P = (a, r) => (cx + r * Math.cos(a)).toFixed(1) + ' ' + (cy + r * Math.sin(a)).toFixed(1);
+    return 'M' + pts.map((p) => P(p[0], p[1])).join('L') + 'Z' +
+      'M' + pts.slice().reverse().map((p) => P(p[0], p[2])).join('L') + 'Z';
+  }
+  scene(T) {
+    const sm = (x) => this.sm(x);
+    const lerp = (a, b, e) => a + (b - a) * e;
+    const TAU = Math.PI * 2;
+    const breathOn = 1 - sm((T - 4) / 1.2);
+    const br = 0.5 - 0.5 * Math.cos((TAU * T) / 2.2);
+    const wave = sm((T - 4) / 1.2) * (1 - sm((T - 13) / 2));
+    const meet = sm((T - 8) / 1.6);
+    const settle = sm((T - 13) / 2.4);
+    const intro = 1 - sm(T / 0.9);
+    const hold = Math.max(settle, intro);
+    const zoomOut = sm((T - 7.6) / 1.6) * (1 - settle);
+    const z = lerp(1, 0.7, zoomOut);
+    const tt = Math.max(0, T - 8);
+    const circles = [
+      { R: 110, ph: 0 },
+      { R: 100, ph: 1.7 },
+      { R: 104, ph: 3.1 },
+      { R: 96, ph: 4.6 },
+    ];
+    const rot = -Math.PI / 2 + 0.16 * tt;
+    const events = [
+      { t0: 9.5, t1: 10.9, a: 0, b: 1 },
+      { t0: 11.3, t1: 12.7, a: 0, b: 2 },
+    ];
+    const room = {};
+    for (const ev of events) {
+      if (T >= ev.t0 && T < ev.t1) {
+        const e = sm((T - ev.t0) / (ev.t1 - ev.t0));
+        for (const sl of [1, 2, 3]) if (sl !== ev.a && sl !== ev.b) room[sl] = 75 * Math.sin(Math.PI * e);
+      }
+    }
+    const slotPos = (s) => {
+      if (s === 0) return [0, 0];
+      const k = s - 1;
+      const d = 226 + 14 * Math.sin(1.3 * tt + k * 2.1) + (1 - meet) * 380 + settle * 360 + (room[s] || 0);
+      const a = rot + (k * TAU) / 3;
+      return [d * Math.cos(a), d * Math.sin(a)];
+    };
+    const slotOf = [0, 1, 2, 3];
+    const moving = {};
+    for (const ev of events) {
+      const ca = slotOf.indexOf(ev.a), cb = slotOf.indexOf(ev.b);
+      if (T >= ev.t1) {
+        slotOf[ca] = ev.b;
+        slotOf[cb] = ev.a;
+      } else if (T >= ev.t0) {
+        const e = sm((T - ev.t0) / (ev.t1 - ev.t0));
+        moving[ca] = { from: ev.a, to: ev.b, e, side: 1 };
+        moving[cb] = { from: ev.b, to: ev.a, e, side: 1 };
+      }
+    }
+    const centreIdx = slotOf.indexOf(0);
+    const pos = circles.map((c, i) => {
+      const m = moving[i];
+      if (!m) return slotPos(slotOf[i]);
+      const A = slotPos(m.from), B = slotPos(m.to);
+      const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, vx = A[0] - mx, vy = A[1] - my;
+      const th = Math.PI * m.e * m.side;
+      return [mx + vx * Math.cos(th) - vy * Math.sin(th), my + vx * Math.sin(th) + vy * Math.cos(th)];
+    });
+    const ops = circles.map((c, i) => (i === centreIdx ? 1 : meet * (1 - settle)));
+    const radii = circles.map((c, i) => {
+      const live = c.R * (1 + 0.035 * Math.sin(2.1 * T + c.ph) * wave);
+      if (i === centreIdx) return lerp(i === 0 ? 110 + 6 * br * breathOn : live, 110, hold);
+      return live;
+    });
+    const rings = circles.map((c, i) => {
+      if (ops[i] < 0.002) return { d: '', op: '0' };
+      const [cx, cy] = pos[i];
+      const R = radii[i];
+      const near = [];
+      circles.forEach((o, j) => {
+        if (j === i || ops[j] < 0.002) return;
+        const dx = pos[j][0] - cx, dy = pos[j][1] - cy;
+        const gap = Math.hypot(dx, dy) - R - radii[j];
+        const p = Math.min(1, Math.max(0, 1 - gap / 60)) * ops[j];
+        if (p > 0) near.push({ dir: Math.atan2(dy, dx), p });
+      });
+      const base = i === 0 ? lerp(9 + 11 * br, 12, 1 - breathOn) : 12;
+      const dyn = (a) => {
+        const w = base + wave * (7 * Math.cos(a - 1.6 * T + c.ph) + 4 * Math.cos(2 * a + 2.3 * T + 1.3 * c.ph) + 2.5 * Math.cos(3 * a - 1.1 * T + c.ph));
+        let open = 0;
+        for (const n of near) {
+          const d = Math.atan2(Math.sin(a - n.dir), Math.cos(a - n.dir));
+          open += n.p * Math.exp(-(d * d) / 0.4);
+        }
+        return w * (1 - 0.9 * Math.min(1, open));
+      };
+      const tf = i === centreIdx ? (a) => lerp(dyn(a), 14 + 12 * Math.cos(a + 2.36), hold) : dyn;
+      return { d: this.ring(cx, cy, R, tf), op: ops[i].toFixed(3) };
+    });
+    const wordOp = Math.max(sm((T - 14.6) / 1.2), intro);
+    // the colour field turns slowly while things move, and comes back to its resting angle (red top-left) at the end
+    const restA = Math.PI / 4;
+    const ga = restA + (1 - hold) * 0.9 * Math.sin((TAU * T) / 17.5) + (1 - hold) * 0.35 * Math.sin(0.9 * T);
+    const gl = lerp(175, 330, meet * (1 - settle));
+    return { rings, wordOp, z, ga, gl };
+  }
+  renderVals() {
+    const s = this.state || {};
+    const T = s.T ?? 0;
+    const DUR = 17.5;
+    const playing = s.playing ?? true;
+    const pals = this.palettes();
+    const key = s.palette ?? this.props.palette ?? 'aurora';
+    const pal = pals.find((p) => p.key === key) || pals[0];
+    const sc = this.scene(T);
+    const L = sc.gl;
+    const defs = [
+      { name: 'Breathe', from: 0, to: 4, desc: 'The whole membrane swells and thins at once.' },
+      { name: 'Shift', from: 4, to: 8, desc: 'Energy travels around it: thicker here, thinner there.' },
+      { name: 'Meet', from: 8, to: 13, desc: 'Others like it arrive and trade places. Where two come close, their membranes thin and open.' },
+      { name: 'Become', from: 13, to: DUR, desc: 'Whoever ends in the middle settles into the mark.' },
+    ];
+    const idx = Math.max(0, defs.findIndex((p) => T >= p.from && T < p.to));
+    const phases = defs.map((p, i) => ({
+      name: p.name,
+      flex: (p.to - p.from).toFixed(2),
+      bg: i === idx ? pal.c[1] : '#F5F0EE',
+      fg: i === idx ? '#FFFFFF' : '#3A2A24',
+      track: i === idx ? 'rgba(255,255,255,0.35)' : 'rgba(31,20,16,0.12)',
+      pct: (Math.min(1, Math.max(0, (T - p.from) / (p.to - p.from))) * 100).toFixed(1),
+      jump: () => {
+        this.T = p.from + 0.01;
+        this.last = performance.now();
+        this.setState({ T: this.T });
+      },
+    }));
+    const swatches = pals.map((p) => ({
+      name: p.name,
+      grad: 'linear-gradient(135deg, ' + p.c.join(', ') + ')',
+      pressed: p.key === pal.key ? 'true' : 'false',
+      border: p.key === pal.key ? '2px solid #1F1410' : '1.5px solid #E4DCD8',
+      pick: () => this.setState({ palette: p.key }),
+    }));
+    return {
+      c0: pal.c[0],
+      c1: pal.c[1],
+      c2: pal.c[2],
+      gx1: (-L * Math.cos(sc.ga)).toFixed(1),
+      gy1: (-L * Math.sin(sc.ga)).toFixed(1),
+      gx2: (L * Math.cos(sc.ga)).toFixed(1),
+      gy2: (L * Math.sin(sc.ga)).toFixed(1),
+      zoom: 'scale(' + sc.z.toFixed(4) + ')',
+      rings: sc.rings,
+      wordOp: sc.wordOp.toFixed(3),
+      phases,
+      swatches,
+      desc: defs[idx].desc,
+      clock: T.toFixed(1) + ' s of 17.5 s',
+      playing,
+      paused: !playing,
+      toggleLabel: playing ? 'Pause' : 'Play',
+      toggle: () => {
+        this.playing = !this.playing;
+        this.last = performance.now();
+        this.setState({ playing: this.playing });
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>
