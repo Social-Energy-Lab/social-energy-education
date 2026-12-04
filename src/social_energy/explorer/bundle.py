@@ -3,9 +3,14 @@
 The bundle is what the browser app reads. It is written only outside the repository. It carries
 no device IDs or names, and its tables no study IDs: nodes are shuffled indices ``0..N-1``; only
 the team bundle's ``person.json`` names each node's study ID. Filtering (consent, exclusions,
-participants only) is the caller's job and happens before ``write_bundle``; rows the bundle
-cannot place (an entity that is not a node, a bin outside the range, an RSSI below the floor) are
+who is a node) is the caller's job and happens before ``write_bundle``; rows the bundle cannot
+place (an entity that is not a node, a bin outside the range, an RSSI below the floor) are
 dropped and counted.
+
+Staff (course leaders and other adults who are not participants) may be nodes in a team or
+synthetic bundle only: ``BundleInput.staff`` names them and ``meta["nodes"]`` marks each with
+``"staff": true``. The app hides them, and every row that touches them, unless its staff switch
+is on, so with the switch off it shows exactly the participants-only bundle.
 
 Layout: ``meta.json`` plus one ``.bin`` file per table. A ``.bin`` file is its columns
 concatenated, little-endian, each ``count`` long; ``meta["files"]`` lists the columns in order.
@@ -74,6 +79,7 @@ class BundleInput:
     rooms: pl.DataFrame  # entity, bin, location
     presses: pl.DataFrame  # entity, t (UTC)
     rssi_floor: int  # weakest RSSI kept in pairs
+    staff: frozenset[str] = frozenset()  # nodes who are staff, not participants; team mode only
     persons: PersonData | None = None  # the person view's data; team mode only
     # room (label), bin (UTC, a bin start), leq (dBFS); optionally band_0 … band_5 (dB)
     sound: pl.DataFrame | None = None
@@ -120,6 +126,10 @@ def write_bundle(
     out_dir = paths.refuse_inside_repo(out_dir)
     if inp.persons is not None and mode not in ("team", "synthetic"):
         raise ValueError(f"person data is for the local team bundle only, not mode {mode!r}")
+    if inp.staff and mode not in ("team", "synthetic"):
+        raise ValueError(f"staff are for the local team bundle only, not mode {mode!r}")
+    if not inp.staff <= set(inp.nodes):
+        raise ValueError("every staff entity must be a node")
     if inp.n_bins > 65535 or len(inp.nodes) > 65535 or len(inp.locations) > 65535:
         raise ValueError("bundle indices are 16-bit: too many bins, nodes or locations")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -137,9 +147,11 @@ def write_bundle(
         if key is not None and key not in courses:
             courses.append(key)
     node_course = [-1] * len(entities)
+    node_staff = [False] * len(entities)
     for e, i in node_of.items():
         key = inp.nodes[e]
         node_course[i] = courses.index(key) if key is not None else -1
+        node_staff[i] = e in inp.staff
 
     loc_entities = sorted(inp.locations)
     zones = sorted({zone for _, zone in inp.locations.values()})
@@ -247,7 +259,10 @@ def write_bundle(
         "bin_seconds": inp.bin_seconds,
         "n_bins": inp.n_bins,
         "rssi_floor": inp.rssi_floor,
-        "nodes": [{"course": c} for c in node_course],
+        "nodes": [
+            {"course": c, "staff": True} if st else {"course": c}
+            for c, st in zip(node_course, node_staff, strict=True)
+        ],
         "courses": [{"key": k, "name": config.courses.get(k, k)} for k in courses],
         "locations": [
             {"label": inp.locations[e][0], "zone": zones.index(inp.locations[e][1])}

@@ -1,5 +1,6 @@
 // Across the whole study: close ties per participant heard (one strip) and tags heard (another),
-// with coverage problems shaded and day notes marked. Click to jump.
+// with coverage problems shaded and day notes marked. Click to jump. With the staff switch on, a
+// participant's ties to staff count and staff tags are heard, but the mean stays per participant.
 import { seenPerBin, tiesSeries } from "../model.js";
 
 const STEP_MIN = 30;
@@ -7,16 +8,17 @@ const STEP_MIN = 30;
 export function create(el, ctx) {
   const { meta, nNodes, nBins } = ctx;
   const step = Math.max(1, Math.round((STEP_MIN * 60) / meta.bin_seconds));
-  const seen = seenPerBin(ctx.b, nBins);
+  let seen = seenPerBin(ctx.b, nBins);
   const svg = d3.select(el).append("svg").attr("width", "100%");
   let key = "";
   let ties = new Float64Array(0);
 
   function update(state, p) {
-    const k = `${p.windowBins}-${p.closeRssi}-${p.minBins}`;
+    const k = `${p.windowBins}-${p.closeRssi}-${p.minBins}-${ctx.showStaff}`;
     if (k !== key) {
+      if (!key.endsWith(`-${ctx.showStaff}`)) seen = seenPerBin(ctx.b, nBins);
       key = k;
-      ties = tiesSeries(ctx.b, p, step, nNodes, nBins);
+      ties = tiesSeries(ctx.b, p, step, nNodes, nBins, ctx.counted ?? null);
     }
     const c = ctx.colors;
     const width = el.clientWidth || 800;
@@ -27,7 +29,7 @@ export function create(el, ctx) {
     const x = d3.scaleLinear().domain([0, nBins]).range([36, width - 8]);
     const rows = [
       { title: "close ties per participant heard", top: 26, data: Array.from(ties, (v, i) => [(i + 1) * step, v]) },
-      { title: "tags heard", top: 26 + rowH + 18, data: Array.from(seen, (v, i) => [i, v]) },
+      { title: ctx.showStaff ? "tags heard (participants and staff)" : "tags heard", top: 26 + rowH + 18, data: Array.from(seen, (v, i) => [i, v]) },
     ];
     for (const s of meta.shade) {
       svg.append("rect").attr("x", x(s.start_bin)).attr("width", x(s.end_bin) - x(s.start_bin))

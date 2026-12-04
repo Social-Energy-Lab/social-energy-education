@@ -386,3 +386,7 @@ button.add-one:hover { color: var(--ink); border-color: var(--ink-2); }
 .panel-head .explain-box, .pane-head .explain-box { flex-basis: 100%; margin: 6px 0; }
 .pane-head { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .small-fold { font-size: 12px; color: var(--ink-3); }
+
+/* The staff switch: a checkbox beside the course highlight. */
+.toggle { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
+.toggle[hidden] { display: none; }

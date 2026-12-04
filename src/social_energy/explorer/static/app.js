@@ -70,9 +70,12 @@ function makeContext(meta, b, personDoc, moments) {
     timeZone: meta.timezone, hour: "2-digit", minute: "2-digit",
   });
   const binTime = (bin) => new Date(t0 + bin * meta.bin_seconds * 1000);
-  const nodeCourse = meta.nodes.map((n) => n.course);
+  // Staff have no course: they are their own group, after the courses and "course not known".
+  const nodeCourse = meta.nodes.map((n) => (n.staff ? -1 : n.course));
   const courseSize = meta.courses.map((_, c) => nodeCourse.filter((x) => x === c).length);
-  const hasUnknown = nodeCourse.some((c) => c < 0);
+  const hasUnknown = meta.nodes.some((n) => !n.staff && n.course < 0);
+  const nCourses = meta.courses.length;
+  const staffGroup = nCourses + 1;
   const dayOfBin = b.bins.day;
   const dayRange = (d) => {
     const start = meta.days.find((x) => x.index === d)?.start_bin ?? 0;
@@ -84,6 +87,11 @@ function makeContext(meta, b, personDoc, moments) {
     binsPerHour: 3600 / meta.bin_seconds,
     locZone: meta.locations.map((l) => l.zone),
     courseName: (c) => (c < 0 ? "course not known" : meta.courses[c].name),
+    // Per person: course index, nCourses for "course not known", staffGroup for staff.
+    staffGroup,
+    groupOf: (i) => (meta.nodes[i].staff ? staffGroup : nodeCourse[i] < 0 ? nCourses : nodeCourse[i]),
+    groupName: (i) => (meta.nodes[i].staff ? "staff"
+      : nodeCourse[i] < 0 ? "course not known" : meta.courses[nodeCourse[i]].name),
     // The study ID where the team bundle carries one, else the shuffled index.
     personName: (i) => personDoc?.people[i]?.study_id ?? `Person ${i}`,
     dayLabel: (bin) => fmtDay.format(binTime(bin)),
@@ -110,6 +118,7 @@ function initialState(meta) {
     picked: [], // nodes picked in the network or the frame, highlighted everywhere
     item: null, // programme item (index into ctx.events) whose people alone are shown
     tab: "camp", // "camp" or "person"
+    staff: false, // staff shown (a team bundle that carries them)
   };
 }
 
@@ -221,6 +230,10 @@ function setupControls(ctx, state, set) {
   $("rssi").addEventListener("input", (e) => set({ closeRssi: Number(e.target.value) }));
   $("min").addEventListener("input", (e) => set({ minMinutes: Number(e.target.value) }));
   $("win").addEventListener("input", (e) => set({ windowMinutes: Number(e.target.value) }));
+  if (ctx.hasStaff) {
+    $("staff-toggle").hidden = false;
+    $("staff").addEventListener("change", (e) => set({ staff: e.target.checked }));
+  }
   $("course").addEventListener("change", (e) =>
     set({ course: e.target.value === "" ? null : Number(e.target.value) }),
   );
@@ -269,6 +282,7 @@ function syncControls(ctx, state) {
   $("win-out").textContent =
     state.windowMinutes % 60 ? `${state.windowMinutes} min` : `${state.windowMinutes / 60} h`;
   $("course").value = state.course === null ? "" : String(state.course);
+  $("staff").checked = state.staff;
   plainSelect($("close-plain"), state.closeRssi, ctx.plain.close, (v) => `${v} dBm (set under Advanced)`);
   plainSelect($("min-plain"), state.minMinutes, ctx.plain.min, (v) => `${v} min`);
   plainSelect($("win-plain"), state.windowMinutes, ctx.plain.win,
@@ -287,7 +301,7 @@ function syncControls(ctx, state) {
 function fullSwing(ctx) {
   const n = new Uint16Array(ctx.nBins);
   for (const bin of ctx.b.seen.bin) n[bin]++;
-  const first = n.findIndex((k) => k >= ctx.nNodes / 2);
+  const first = n.findIndex((k) => k >= ctx.nParticipants / 2);
   return first < 0 ? 0 : Math.min(ctx.nBins - 1, first + 2 * ctx.binsPerHour);
 }
 
@@ -326,6 +340,7 @@ async function main() {
     return;
   }
   const ctx = makeContext(loaded.meta, loaded.b, loaded.person, loaded.moments);
+  model.staffContext(ctx, loaded.b);
   ctx.sound = loaded.sound;
   const state = initialState(ctx.meta);
   const tooltip = $("tooltip");
@@ -421,7 +436,22 @@ async function main() {
     const filterable = ctx.itemsFull[k] !== null;
     set({ bin: to, playing: false, item: filterable ? k : null });
   };
-  ctx.itemsFull = ctx.events.map((ev) => model.itemMembers(ctx.b, ev, 0, ctx.nBins, ctx.nNodes));
+  const memberships = () => ctx.events.map((ev) => model.itemMembers(ctx.b, ev, 0, ctx.nBins, ctx.nNodes));
+  ctx.itemsFull = memberships();
+  // The staff switch: swap the tables every view reads, and drop staff from the picked people
+  // when they go.
+  const applyStaff = (st) => {
+    if (!ctx.hasStaff) st.staff = false;
+    if (ctx.showStaff === st.staff) return;
+    ctx.showStaff = st.staff;
+    ctx.b = st.staff ? ctx.bAll : ctx.bPart;
+    ctx.itemsFull = memberships();
+    memberKey = "";
+    if (!st.staff) {
+      st.picked = st.picked.filter((i) => !ctx.isStaff[i]);
+      if (st.cell?.includes(ctx.staffGroup)) st.cell = null;
+    }
+  };
 
   const views = [
     network.create($("network"), ctx, $("legend")),
@@ -457,6 +487,7 @@ async function main() {
       dirty = true;
     }
     if (dirty) {
+      if (changed.has("staff")) applyStaff(state);
       const p = params(state, ctx);
       const e = itemFilter(state, p);
       // Controls first: they show the active tab, so views measure their real width.
@@ -471,7 +502,7 @@ async function main() {
   // The address keeps the view (model.viewToHash), so a link or a bookmark reopens it: the time,
   // the picked people, the person open and any changed setting. #person=12&bin=300 still works.
   const defaults = initialState(ctx.meta);
-  const LINKED = new Set(["bin", "playing", "picked", "tab", "closeRssi", "minMinutes", "windowMinutes", "course", "person", "item"]);
+  const LINKED = new Set(["bin", "playing", "picked", "tab", "closeRssi", "minMinutes", "windowMinutes", "course", "person", "item", "staff"]);
   const saveLink = () => {
     const open = state.tab === "person" && ctx.currentPerson ? ctx.currentPerson() : null;
     const hash = model.viewToHash({
@@ -490,7 +521,14 @@ async function main() {
   for (const k of ["closeRssi", "minMinutes", "windowMinutes"]) if (want[k] !== undefined) patch[k] = want[k];
   if (want.course !== undefined && want.course >= 0 && want.course < ctx.meta.courses.length) patch.course = want.course;
   if (want.item !== undefined && ctx.itemsFull[want.item]) patch.item = want.item;
-  if (want.picked) patch.picked = want.picked.map((id) => linkNode(ctx, id)).filter((n) => n !== null);
+  if (want.staff && ctx.hasStaff) {
+    patch.staff = true;
+    applyStaff({ staff: true, picked: [] });
+  }
+  if (want.picked) {
+    patch.picked = want.picked.map((id) => linkNode(ctx, id))
+      .filter((n) => n !== null && !ctx.hidden(n));
+  }
   set(patch);
   if (ctx.openPerson && want.person) {
     const node = linkNode(ctx, want.person);

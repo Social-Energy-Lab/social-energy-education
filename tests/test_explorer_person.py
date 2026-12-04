@@ -387,3 +387,17 @@ def test_demo_bundle_has_synthetic_descriptions(tmp_path):
     out = demo_bundle(tmp_path / "demo", ExplorerConfig(), timezone="Europe/Berlin")
     moments = json.loads((out / "moments.json").read_text())["moments"]
     assert moments and all(m["text"].startswith("synthetic:") for m in moments)
+
+
+def test_demo_staff_have_presses_but_no_person_data(tmp_path):
+    demo_bundle(tmp_path / "b", CONFIG, timezone="UTC")
+    meta, _ = read_bundle(tmp_path / "b")
+    people = json.loads((tmp_path / "b" / "person.json").read_text())["people"]
+    staff = [i for i, n in enumerate(meta["nodes"]) if n.get("staff")]
+    assert len(staff) == 3
+    for i in staff:
+        p = people[i]
+        assert meta["nodes"][i]["course"] == -1
+        assert (p["age"], p["gender"], p["survey"], p["membrane"], p["eda"]) == (
+            None, None, None, None, False,
+        )  # fmt: skip
