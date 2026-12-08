@@ -1,7 +1,7 @@
 # Public site: DSA 2026 as animations
 
 **Priority:** high — public, and the approval behind it is not yet on record
-**Gate:** blocked:Mahdi reads the German copy, including the drafted class-hours sentence for "Do courses keep to themselves?", and says when he approved publishing (recheck 2026-11-21)
+**Gate:** blocked:Mahdi reads the German copy, including the drafted class-hours sentence for "Do courses keep to themselves?", and says when he approved publishing; no answer recorded by 2026-12-09 (recheck 2026-12-23)
 **Next:** after Mahdi's read, add the class-hours sentence to the chapter "Do courses keep to themselves?" (the whole-day range counts class), re-export and `gh release upload --clobber`, fill the `[unknown: …]` in `docs/decisions/public-site.md`, then retire this plan. Site and deck are live with real data (deck PRs #26, #30; asset last re-uploaded 2026-11-04 from the fitted dating)
 
 **Goal:** a public web page, served by GitHub Pages from this repo, where anyone curious about the

@@ -1,7 +1,7 @@
 # Explorer: the person view
 
 **Priority:** high — the team's tool for reading one person against the data
-**Gate:** blocked:Álvaro and Mahdi review the person view with the research team on the real bundle; its PRs #27 and #28 are merged (recheck 2026-11-21)
+**Gate:** blocked:Álvaro and Mahdi review the person view with the research team on the real bundle; its PRs #27 and #28 are merged; still open 2026-12-09, and the people page was reworked in #59 on 2026-12-03, so the review covers that version (recheck 2026-12-23)
 **Next:** Álvaro and Mahdi go through a few people on the real bundle and say which follow-ups matter
 
 **Goal:** an internal dashboard in the local team explorer for going through one person, one

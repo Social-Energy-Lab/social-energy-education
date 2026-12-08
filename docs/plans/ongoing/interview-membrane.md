@@ -1,7 +1,7 @@
 # Interviews: the membrane as a self-reported variable
 
 **Priority:** high — the closest first-person reading of the construct; feeds the next-phase preregistration
-**Gate:** blocked:a person does the human check on the local review sheet, and the project lead reviews the codebook (recheck 2026-11-21)
+**Gate:** blocked:a person does the human check on the local review sheet, and the project lead reviews the codebook; neither done by 2026-12-09 (recheck 2026-12-23)
 **Next:** with the human check done, the project lead reviews the codebook and results and decides what enters the preregistration; until then results are reported as model-coded (the 3 Nov talk did so)
 
 **Goal:** turn the membrane block of the in-person interviews into per-person codes (the state in
