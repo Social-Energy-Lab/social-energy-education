@@ -21,6 +21,14 @@ own login, and sees the same data as `social-energy explore` shows locally
 - [ ] Check with the project lead in the browser.
 - [ ] Ask the institute for a proper certificate, so browsers stop warning.
 
+## Decisions
+
+- **Álvaro, 2026-12-09** (/advance decision 24): the explorer's campus map, live on the hosted
+  explorer but still only uncommitted edits in a worktree untouched since 4 December, is landed
+  as it stands by an advance worker: commit the diff on `feat/explorer-map` (plus any untracked
+  site-map file, after the perimeter check), rebase on `main`, run ruff, pytest and the
+  perimeter check, and open a PR for Álvaro to merge. No new feature work.
+
 ## Later
 
 - **Interview themes behind the login** (the project lead's level 3). The self-report

@@ -110,6 +110,13 @@ The near window of shared against solo presses is partly built in: a shared pres
 - [x] C: script and tests; run; private note `dsa-2026/notes/moments-sensitivity-2026-11-04.md`
 - [x] D: script and tests; run; private note `dsa-2026/notes/gradient-sensitivity-2026-11-04.md`
 
+## Decisions
+
+- **Álvaro, 2026-12-09** (/advance decision 25): the two long-open PRs. **#29** (one encrypted
+  archive of a study's data) merges, rebased first if needed. **#45** (analysis rules around
+  self-reports): an agent updates its sentence about the post wave, rebases it and hands it
+  back, then Álvaro merges it; this plan's gate can be refreshed on the next run after that.
+
 ## Not doing now
 
 - **Which gatherings produce shared moments, and the same question over days in both directions:** proposed, and waiting for the team's correction of the rival-mechanisms table, which may change the features.

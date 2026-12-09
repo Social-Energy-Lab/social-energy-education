@@ -2,7 +2,7 @@
 
 **Priority:** medium — lets the team see where the adults were, without changing any analysis number
 **Gate:** blocked:Álvaro and Mahdi try the switch on the real bundle, re-exported with staff (merged 2026-12-04; recheck 2026-12-18)
-**Next:** re-export the served bundle from main; then Álvaro and Mahdi say whether staff stay one group or take their course's colour
+**Next:** re-export the served bundle from main; Álvaro and Mahdi try the switch; staff stay one grey group (decided 2026-12-09), so nothing is left to build and the plan retires after their try
 
 **Goal:** the team explorer can show the staff who consented to the beacons (course leaders, the
 academy leaders, the rest of the academy team) next to the participants, behind one switch that
@@ -33,6 +33,6 @@ is off by default, so the default view stays the participants-only data every an
 
 ## Open
 
-- One grey group, or course leaders in their course's colour? The spine has a course for some
-  staff; the export currently drops it. `[unknown: should a course leader's ties count as
-  inside their course in the mixing grid?]`
+- ~~One grey group, or course leaders in their course's colour?~~ **Decided (Álvaro, 2026-12-09,
+  /advance decision 26): one grey group.** Nothing to build; the export keeps dropping staff
+  courses, and the mixing grid's «within course» stays participants only.
