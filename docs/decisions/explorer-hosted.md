@@ -1,5 +1,7 @@
 # The team explorer is also hosted, behind the institute VPN and a login
 
+**Summary:** The team explorer is also hosted on the institute server, behind the VPN and a per-researcher invite-only login; study IDs stay on screen.
+**Binds:** src/social_energy/explorer/auth_service.py, src/social_energy/explorer/deploy.py, scripts/explorer-server-setup.sh
 **Date:** 2026-11-18 · **Status:** adopted · amends [explorer-local-only.md](explorer-local-only.md)
 
 ## Context

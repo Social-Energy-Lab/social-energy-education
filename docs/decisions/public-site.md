@@ -1,5 +1,7 @@
 # The public site shows the animated network from a release asset
 
+**Summary:** Derived data reaches the public only as the validated public bundle in a GitHub release asset, never in git; small cells are dropped.
+**Binds:** src/social_energy/site/**, .github/workflows/pages.yml, studies/*/analyses/site_export.py
 **Date:** 2026-10-21 · **Status:** adopted
 
 ## Context

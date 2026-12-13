@@ -1,5 +1,7 @@
 # Person attributes live in the spine
 
+**Summary:** Course, age and gender are typed optional fields on Person in people.yaml; analyses read them from Spine.people_frame() and nowhere else.
+**Binds:** src/social_energy/spine/models.py, src/social_energy/spine/spine.py
 **Date:** 2026-10-17 · **Status:** adopted
 
 ## Context

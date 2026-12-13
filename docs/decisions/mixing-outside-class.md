@@ -1,5 +1,7 @@
 # Cross-group mixing is read outside timetabled group hours
 
+**Summary:** Any between-day comparison of cross-group mixing also reports it outside timetabled group hours, beside the whole-day figure.
+**Binds:** studies/*/analyses/exploratory_mixing_outside_class.py, studies/*/study.yaml
 **Date:** 2026-11-04 · **Status:** adopted
 
 ## Context

@@ -1,5 +1,7 @@
 # Two repos: public methods, private context
 
+**Summary:** Two repos: this public one holds methods and rules only; notes, sources and findings go to the private data root by default.
+**Binds:** scripts/check_perimeter.py, .githooks/pre-commit, src/social_energy/study.py
 **Date:** 2026-09-21 · **Status:** adopted
 
 ## Context

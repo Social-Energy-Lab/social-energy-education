@@ -1,5 +1,7 @@
 # The explorer runs locally, on an ID-free bundle
 
+**Summary:** Team mode serves an ID-free shuffled-index bundle on 127.0.0.1 only, filtered once at export; person.json is the one place a study ID appears.
+**Binds:** src/social_energy/explorer/server.py, src/social_energy/explorer/bundle.py, studies/*/analyses/explorer_export.py
 **Date:** 2026-10-01 · **Status:** adopted · amended 2026-10-21 by [public-site.md](public-site.md),
 on 2026-10-29 (study IDs in the person view, below) and on 2026-11-18 by
 [explorer-hosted.md](explorer-hosted.md) (a hosted team copy behind the VPN and a login)

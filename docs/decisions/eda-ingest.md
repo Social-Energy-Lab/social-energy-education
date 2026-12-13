@@ -1,5 +1,7 @@
 # EDA ingest: sources, clocks and thresholds
 
+**Summary:** EDA reads the SD card first, corrects clocks per run from sync records, uses our own thresholds and reports every result under both SCR rules.
+**Binds:** src/social_energy/eda/**
 **Date:** 2026-10-22 · **Status:** adopted
 
 ## Context
