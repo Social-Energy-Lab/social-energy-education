@@ -15,13 +15,13 @@ export default {
 
   hero_title: "The camp breathes",
   hero_lede:
-    "Each dot is one person, with no name. People who spent a while close together are joined by a line. And when a dot lights up, someone has pressed the button on their wristband: this moment moved me.",
+    "Each dot is one person, with no name. People who spent a while close together are joined by a line. And when a dot lights up, someone has pressed the button on their name tag: this moment moved me.",
   legend_dot: "A dot: one person. The colour stands for their course; which course, we don't say.",
   legend_line:
     "A line: close together in at least three five-minute slots of the last two hours.",
   legend_cross: "White line: across courses.",
   legend_glow: "A glow: someone just pressed.",
-  legend_faded: "Faded: the wristband wasn't heard for two hours.",
+  legend_faded: "Faded: the name tag wasn't heard for two hours.",
   legend_ring:
     "Each course has its place on the ring. Someone far from it is usually with people from other courses.",
 
@@ -54,13 +54,13 @@ export default {
   label_excursion: "Excursion day",
   label_rotation: "Rotation day",
   label_arrival: "Arrival day",
-  label_records_missing: "Many of the wristbands' own records are missing here — not the encounters.",
+  label_records_missing: "Many of the name tags' own records are missing here — not the encounters.",
 
   intro_title: "Signatures of social energy",
   intro_body:
     "Some moments carry a group: an evening when nobody wants to leave, a conversation that won't end. We call this social energy. It can't be measured directly. But it leaves traces: who is together, for how long, and when someone feels moved. We call these traces signatures, and we recorded them during the academy.",
   intro_body2:
-    "{n_participants} participants wore wristbands and pressed {n_presses} times outside the night hours. What follows are the traces we are following up, and one test we fixed in advance.",
+    "{n_participants} participants wore name tags with a button and pressed {n_presses} times outside the night hours. What follows are the traces we are following up, and one test we fixed in advance.",
   tier_confirmatory: "Fixed in advance",
   tier_exploratory: "A lead, not proof",
   chart_pending: "The chart for this chapter is coming soon.",
@@ -195,9 +195,9 @@ export default {
 
   ch_how_title: "How this works",
   ch_how_beacons:
-    "Every participant who agreed wore a small radio wristband. The wristbands hear each other: for every five-minute slot we know who was close to whom. Fixed transmitters in the rooms also tell which room someone was in; this page does not show that.",
+    "Every participant who agreed wore a small radio beacon as a name tag. The tags hear each other: for every five-minute slot we know who was close to whom. Fixed transmitters in the rooms also tell which room someone was in; this page does not show that.",
   ch_how_button:
-    "The wristband has a button. We asked people to press it whenever a moment moved them, not necessarily in a good way. What made the moment, we don't know.",
+    "The name tag has a button. We asked people to press it whenever a moment moved them, not necessarily in a good way. What made the moment, we don't know.",
   ch_how_sound: "Two recorders in the main hall and the dining hall measured how loud it was during the programme slots. We use only the levels and the rough mix of pitches, never what was said.",
   ch_how_not_recorded:
     "Not on this page: where anyone was, questionnaires, interviews and observations. They are part of the study but do not appear here.",
