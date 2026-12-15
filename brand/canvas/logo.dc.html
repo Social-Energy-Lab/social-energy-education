@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Logo colour tests</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1680px; height: 1140px; box-sizing: border-box; background: #FFFFFF; color: #1F1410; font-family: Manrope, system-ui, sans-serif; padding: 48px; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 24px">
+<h1 style="margin: 0; font-size: 36px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.05">Logo A in six palettes</h1>
+<span style="font-size: 15px; font-weight: 500; color: #6E5F58">Each fades from the thick side to the thin side</span>
+</div>
+<div style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px">
+<sc-for list="{{pals}}" as="p" hint-placeholder-count="6">
+<div style="border: 1px solid #ECE4E0; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; background: #FFFFFF">
+<div style="padding: 20px 24px 0; display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+<span style="font-size: 16px; font-weight: 800">{{p.name}}</span>
+<span style="font-size: 13px; font-weight: 500; color: #6E5F58; white-space: nowrap">{{p.hex}}</span>
+</div>
+<div style="padding: 16px 24px 8px; display: flex; align-items: center; gap: 24px">
+<svg viewBox="-140 -140 280 280" width="164" height="164" role="img" aria-label="Social Energy Lab mark, {{p.name}} palette" style="flex: none; display: block">
+<defs>
+<linearGradient id="{{p.gid}}" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" style="stop-color: {{p.c0}}"></stop>
+<stop offset="0.5" style="stop-color: {{p.c1}}"></stop>
+<stop offset="1" style="stop-color: {{p.c2}}"></stop>
+</linearGradient>
+</defs>
+<path d="{{mark}}" fill="{{p.fill}}"></path>
+</svg>
+<div style="font-size: 38px; font-weight: 800; line-height: 1.0; letter-spacing: -1.2px">Social<br>Energy<br>Lab</div>
+</div>
+<div style="padding: 4px 24px 18px; display: flex; align-items: flex-end; gap: 20px">
+<svg viewBox="-140 -140 280 280" width="48" height="48" aria-hidden="true" style="display: block"><path d="{{mark}}" fill="{{p.fill}}"></path></svg>
+<svg viewBox="-140 -140 280 280" width="32" height="32" aria-hidden="true" style="display: block"><path d="{{mark}}" fill="{{p.fill}}"></path></svg>
+<svg viewBox="-140 -140 280 280" width="20" height="20" aria-hidden="true" style="display: block"><path d="{{mark}}" fill="{{p.fill}}"></path></svg>
+<svg viewBox="-140 -140 280 280" width="16" height="16" aria-hidden="true" style="display: block"><path d="{{mark}}" fill="{{p.fill}}"></path></svg>
+<span style="font-size: 13px; color: #6E5F58; margin-left: auto">48 · 32 · 20 · 16 px</span>
+</div>
+<div style="flex: 1; background: #1F1410; padding: 0 24px; display: flex; align-items: center; gap: 18px">
+<svg viewBox="-140 -140 280 280" width="80" height="80" role="img" aria-label="Mark on dark, {{p.name}}" style="flex: none; display: block"><path d="{{mark}}" fill="{{p.fill}}"></path></svg>
+<span style="font-size: 24px; font-weight: 800; letter-spacing: -0.5px; color: #FFF6F0">Social Energy Lab</span>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1680,"height":1140}}'>
+class Component extends DCLogic {
+  ring(R, tf) {
+    const n = 200, pts = [];
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      const t = Math.max(1.4, tf(a));
+      pts.push([a, R + t / 2, Math.max(0.5, R - t / 2)]);
+    }
+    const P = (a, r) => (r * Math.cos(a)).toFixed(2) + ' ' + (r * Math.sin(a)).toFixed(2);
+    return 'M' + pts.map((p) => P(p[0], p[1])).join('L') + 'Z' +
+      'M' + pts.slice().reverse().map((p) => P(p[0], p[2])).join('L') + 'Z';
+  }
+  renderVals() {
+    const list = [
+      { key: 'sun', name: 'Sun', c: ['#D7191C', '#F25C05', '#FFB627'] },
+      { key: 'ember', name: 'Ember', c: ['#8E0F1A', '#D62828', '#F77F00'] },
+      { key: 'dusk', name: 'Dusk', c: ['#C2185B', '#F4511E', '#FFA000'] },
+      { key: 'citrus', name: 'Citrus', c: ['#FF3D3D', '#FF7E5F', '#FFC371'] },
+      { key: 'blue', name: 'Blue', c: ['#0000FF', '#2B4FF0', '#6A8BFF'] },
+      { key: 'aurora', name: 'Aurora', c: ['#2B4FF0', '#B5179E', '#F4511E'] },
+    ];
+    return {
+      mark: this.ring(110, (a) => 14 + 12 * Math.cos(a + 2.36)),
+      pals: list.map((p) => ({
+        name: p.name,
+        hex: p.c.join(' → '),
+        gid: 'sel-' + p.key,
+        fill: 'url(#sel-' + p.key + ')',
+        c0: p.c[0],
+        c1: p.c[1],
+        c2: p.c[2],
+      })),
+    };
+  }
+}
+</script>
+</body>
+</html>

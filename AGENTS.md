@@ -84,6 +84,7 @@ The record layer here is `docs/context/` and `studies/<id>/` — the facts about
 | Durable rationale for a decision taken | `docs/decisions/<slug>.md` |
 | Work in flight, with a priority | `docs/plans/{ideas,ready,ongoing}/<slug>.md` |
 | A repeatable procedure | `.agents/skills/<slug>/SKILL.md` |
+| The lab's logo and animation, and the code that renders them | `brand/` |
 | A rule about how this repo works | this file |
 
 This repo follows the `system-of-record` convention, installed from the [agent-record](https://github.com/alvaro-francisco-gil/agent-record) marketplace. The two `<!-- record:* -->` comments are anchors that `scripts/record-check.py` finds by exact string; leave them where they are. Run it over the docs and the study configs, since markers live in both:
@@ -122,6 +123,7 @@ docs/plans/          ideas/ → ready/ → ongoing/   (managing-plans-lifecycle 
 docs/decisions/      durable rationale (ADR-lite)
 tests/               synthetic data only; fixtures/ is the one data-format exception
 scripts/             check_perimeter.py
+brand/               the membrane logo: render.py (MP4 + PNG) · canvas/ (design source)
 ```
 
 ## Working rules
