@@ -15,13 +15,13 @@ export default {
 
   hero_title: "Das Camp atmet",
   hero_lede:
-    "Jeder Punkt ist eine Person, ohne Namen. Wer länger nah beieinander war, ist durch eine Linie verbunden. Und wenn ein Punkt aufleuchtet, hat jemand auf den Knopf am Armband gedrückt: Dieser Moment hat mich bewegt.",
+    "Jeder Punkt ist eine Person, ohne Namen. Wer länger nah beieinander war, ist durch eine Linie verbunden. Und wenn ein Punkt aufleuchtet, hat jemand auf den Knopf am Namensschild gedrückt: Dieser Moment hat mich bewegt.",
   legend_dot: "Ein Punkt: eine Person. Die Farbe steht für ihren Kurs, welcher es ist, verraten wir nicht.",
   legend_line:
     "Eine Linie: in mindestens drei Fünf-Minuten-Abschnitten der letzten zwei Stunden nah beieinander.",
   legend_cross: "Weiße Linie: über Kursgrenzen hinweg.",
   legend_glow: "Leuchten: Jemand hat gerade gedrückt.",
-  legend_faded: "Blass: Das Armband war zwei Stunden lang nicht zu hören.",
+  legend_faded: "Blass: Das Namensschild war zwei Stunden lang nicht zu hören.",
   legend_ring:
     "Jeder Kurs hat seinen Platz auf dem Ring. Wer weit weg davon ist, ist meist mit Leuten aus anderen Kursen zusammen.",
 
@@ -55,13 +55,13 @@ export default {
   label_excursion: "Exkursionstag",
   label_rotation: "Rotationstag",
   label_arrival: "Anreisetag",
-  label_records_missing: "Hier fehlen viele Aufzeichnungen der Armbänder selbst – nicht die Begegnungen.",
+  label_records_missing: "Hier fehlen viele Aufzeichnungen der Namensschilder selbst – nicht die Begegnungen.",
 
   intro_title: "Signaturen sozialer Energie",
   intro_body:
     "Manche Momente tragen eine Gruppe: ein Abend, an dem alle bleiben, ein Gespräch, das nicht aufhören will. Wir nennen das soziale Energie. Messen lässt sie sich nicht direkt. Aber sie hinterlässt Spuren: wer zusammen ist, wie lange, und wann sich jemand bewegt fühlt. Diese Spuren, wir nennen sie Signaturen, haben wir während der Akademie aufgezeichnet.",
   intro_body2:
-    "{n_participants} Teilnehmende haben Armbänder getragen und außerhalb der Nachtstunden {n_presses}-mal gedrückt. Was folgt, sind die Spuren, denen wir nachgehen, und eine Prüfung, die wir vorab festgelegt haben.",
+    "{n_participants} Teilnehmende haben Namensschilder mit Knopf getragen und außerhalb der Nachtstunden {n_presses}-mal gedrückt. Was folgt, sind die Spuren, denen wir nachgehen, und eine Prüfung, die wir vorab festgelegt haben.",
   tier_confirmatory: "Vorab festgelegt",
   tier_exploratory: "Eine Spur, kein Beweis",
   chart_pending: "Die Grafik zu diesem Kapitel folgt bald.",
@@ -196,9 +196,9 @@ export default {
 
   ch_how_title: "Wie das funktioniert",
   ch_how_beacons:
-    "Alle Teilnehmenden, die zugestimmt haben, trugen ein kleines Funk-Armband. Die Armbänder hören einander: Für jeden Fünf-Minuten-Abschnitt wissen wir, wer nah beieinander war. Feste Sender in den Räumen verraten auch, in welchem Raum jemand war; das zeigt diese Seite nicht.",
+    "Alle Teilnehmenden, die zugestimmt haben, trugen einen kleinen Funksender als Namensschild. Die Namensschilder hören einander: Für jeden Fünf-Minuten-Abschnitt wissen wir, wer nah beieinander war. Feste Sender in den Räumen verraten auch, in welchem Raum jemand war; das zeigt diese Seite nicht.",
   ch_how_button:
-    "Am Armband ist ein Knopf. Wir haben gebeten, ihn zu drücken, wenn ein Moment einen bewegt, nicht unbedingt im guten Sinn. Was den Moment ausgemacht hat, wissen wir nicht.",
+    "Am Namensschild ist ein Knopf. Wir haben gebeten, ihn zu drücken, wenn ein Moment einen bewegt, nicht unbedingt im guten Sinn. Was den Moment ausgemacht hat, wissen wir nicht.",
   ch_how_sound: "Zwei Aufnahmegeräte im großen Saal und in der Mensa haben während der Programmzeiten gemessen, wie laut es war. Wir nutzen nur die Pegel und die grobe Verteilung über die Tonhöhen, nie, was gesagt wurde.",
   ch_how_not_recorded:
     "Nicht auf dieser Seite: wo jemand war, Fragebögen, Interviews und Beobachtungen. Sie gehören zur Studie, erscheinen hier aber nicht.",
