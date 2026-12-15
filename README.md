@@ -9,7 +9,7 @@ Methods for studying **social energy** in educational settings. Following Hartmu
 
 ## See it
 
-- **[The public page](https://social-energy-lab.github.io/social-energy-education/)**: what the
+- **[The public page](https://social-energy-lab.github.io/field-study/)**: what the
   beacons showed at the first field phase, as an animated network and a short story, in English
   and German. It is built from camp-level aggregates only.
 - **The team explorer** shows the same camp in full detail (people by study ID, the person view,
