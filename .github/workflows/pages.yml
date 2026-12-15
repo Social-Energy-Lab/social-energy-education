@@ -64,6 +64,12 @@ jobs:
       - name: Build the site
         run: uv run social-energy site-build studies/dsa-2026/study.yaml --out "$RUNNER_TEMP/site" ${{ steps.data.outputs.args }}
 
+      # The story lives in the lab's website. The deck and its data stay at this address.
+      - name: Send visitors of the old page to the lab's website
+        run: |
+          test -f "$RUNNER_TEMP/site/deck/index.html"
+          cp .github/workflows/pages-redirect.html "$RUNNER_TEMP/site/index.html"
+
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: ${{ runner.temp }}/site

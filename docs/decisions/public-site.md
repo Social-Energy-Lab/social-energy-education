@@ -30,8 +30,11 @@ timing. `[unknown: when and in which channel did Mahdi approve publishing the an
   (`validate_site_data`: `mode: public`, no field outside the public schema) and uploaded as the
   GitHub release `site-data-dsa-2026`. `pages.yml` overlays it on the synthetic build and
   validates again. The asset never enters git, not even in derived form.
-- **Takedown.** Delete the release and re-run the workflow: the page returns to the synthetic
-  demo. This limits further exposure; it cannot recall copies already made.
+- **Where it is shown** (since 2026-12-15). The lab's website, repo `social-energy-lab.github.io`,
+  builds the story from this repo's `main` and the same release asset, at `/field-study/`. This
+  repo's `pages.yml` still serves the deck; its front page sends visitors there.
+- **Takedown.** Delete the release and re-run `pages.yml` in **both** repos: the pages return to the
+  synthetic demo. This limits further exposure; it cannot recall copies already made.
 - **Copy rule.** The findings' numbers live only in the asset. The copy in git uses placeholders.
 - **Team mode stays local**, unchanged.
 - **The team-meeting deck** (`/deck/`, added 2026-10-28; Álvaro looked at the real-data preview on
