@@ -119,6 +119,43 @@ C1, C2 and C4 (twice, trust and lust), with the definitions, models, sensitiviti
 - **Power.** With 40–100 people only associations of about |r| ≥ 0.3 are reliably detectable. A null is weak evidence of no effect.
 - **Pooled estimate (secondary, not tested).** A fixed-effect meta-analysis of the standardised estimates across DSA 2026 and the phases that ran, with phase heterogeneity reported. All phases' estimates are confirmatory, so pooling them is allowed. Its interval answers "how large could the effect be", which no single phase can.
 
+## Family C: physiology, where the phase wears heart-rate or EDA devices
+
+*Source:* the DSA 2026 EDA second pass (`studies/dsa-2026/analyses/eda2_*.py`), run under a split-half rule fixed before it ran (discovery days and replication days alternated; a lead counts only when its discovery interval excludes zero and the replication estimate has the same sign with its interval excluding zero). Rerun on the fitted beacon dating on 2026-11-04; the leads below are the ones that replicate on that dating. Numbers in the private notes.
+
+A phase that does not wear heart-rate or EDA devices in the relevant settings drops this family. Holm at α = 0.05 over the hypotheses of this family the phase plan keeps, separately from families A and B. One-sided in the stated direction.
+
+Common to the family, as in the DSA code: usable minutes, within person-day standardisation, movement residualisation, clock hour and wear time held fixed in every setting contrast, HRV as log RMSSD per still minute from beats (successive intervals within 20 % of each other, at least 30 intervals), interval by bootstrap over people, cells under 5 people withheld. "Clock-certain" means minutes from devices whose clock was measured against a reference that day.
+
+### H-HRV-1: the plenum lowers heart-rate variability
+
+*Motivation:* at DSA 2026, HRV in plenum minutes was lower than in course-block minutes of the same person, with movement, clock hour and wear time held fixed. It replicated on both halves, on all minutes and on clock-certain minutes, and held for the programme item "plenum" with heart rate also held fixed. It held on the old and on the fitted beacon dating. Unlike the first pass's EDA setting effects, it did not vanish when wear time was held fixed.
+
+- **Hypothesis.** A person's HRV is lower in the phase's whole-group assembly than in their main-group sessions, with movement, clock hour and wear time held fixed.
+- **Unit.** Participants with the physiology consent and still minutes in both settings.
+- **Settings.** The assembly and the main-group sessions, taken from the phase's timetable before the data are read.
+- **Test.** Within person-day model of standardised log RMSSD on setting, movement, clock hour and wear time. Supported when the one-sided 95 % bound lies below 0 and p passes Holm.
+- **Secondary, reported beside it, not tested.** The same with heart rate held fixed; clock-certain minutes only.
+- **Minimum sample.** At least 20 people with still minutes in both settings. Below that, descriptive.
+- **Not a test of:** social energy as such. It says the assembly is a less restful way of sitting still; why is open.
+
+### Not proposed as confirmatory: leads to rerun as exploratory
+
+These replicated on the fitted dating but are too fragile to test confirmatorily. Each runs at the next phases with the same code and the same split-half rule, and becomes a candidate for the phase after if it replicates again.
+
+- **Heart rate rises with the share of other-course company** (minute level, movement and time held fixed). Replicates on all minutes and on clock-certain minutes, but only on the fitted dating, found after the data moved, and not once setting is also held fixed: meals and transitions may carry it. Rerun with and without setting.
+- **Skin conductance responses rise with the share of familiar company** (partners already tied on an earlier day). Clock-certain minutes only; not on all minutes.
+- **HRV, with heart rate held fixed, rises with the number of people close.** Clock-certain minutes only; at DSA the slope replicated on both datings and the count levels only on the fitted one.
+- **Movement co-peaks between worn devices** (all pairs, and heard and apart pairs; close pairs alone did not replicate). Not a hypothesis: a check that the clocks can see same-second coupling. A phase that tests onset synchrony repeats it first; without it a null on skin-conductance onsets means nothing.
+
+What did not replicate and is not carried: skin-conductance onset synchrony between close pairs, determinants of pair synchrony, and every person-level slope (none was reliable across halves).
+
+### Instrument changes this family needs
+
+- **Wear in the assembly and in main-group sessions,** for the same people, on several days. H-HRV-1 has no sample otherwise.
+- **A measured clock on every device every day.** The clock-certain leads exist only where it was.
+- **Evening wear,** if social-physiological coupling is the target: DSA wore daytime only.
+
 ## Instrument and procedure changes that would help
 
 Agreed with the beacon team through [`next-field-phase-beacon-practice.md`](next-field-phase-beacon-practice.md) and logged through [`structured-field-log.md`](structured-field-log.md). Each one names the hypothesis it serves.
@@ -143,3 +180,4 @@ Agreed with the beacon team through [`next-field-phase-beacon-practice.md`](next
 - `[unknown: which survey scales are kept or adapted for the SUPER YOU age group?]`
 - `[unknown: does the research team want family A and family B as separate Holm families, or one?]`
 - `[unknown: should H-MIX-2 be confirmatory at all, given its sample floor?]`
+- `[unknown: will START-Stiftung or SUPER YOU wear heart-rate or EDA devices, in the plenum and in main-group sessions, with measured clocks?]`
