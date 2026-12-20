@@ -1,8 +1,8 @@
 # Survey ingest and scoring (SurveyJS → scale scores)
 
 **Priority:** high
-**Gate:** none
-**Next:** check dimensionality of the adapted and own scales (R-SWE, B15, C5, B16 add-ons) on the scored export, and apply the fatigue rule (score only if alpha ≥ 0.70); counts to the private notes only
+**Gate:** blocked:Álvaro merges PR #64 (dimensionality check and the `min_alpha` rule; CI green)
+**Next:** once #64 merges, tick the dimensionality task (numbers in the private note dsa-2026/notes/survey-dimensionality-2026-12-20.md). `min_alpha` binds fatigue only, as decided; C5 negative also falls short of 0.70 and is reported, not withheld (decided 2026-12-20: changing the decided scope is the team's call, raise it with Mahdi with the preregistration). The plan retires into the post-wave scoring work once the post survey's item list arrives
 
 **Goal:** `social_energy.survey` flattens a SurveyJS export into one row per respondent and computes validated scale scores from a public codebook.
 
