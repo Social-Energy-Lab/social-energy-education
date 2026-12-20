@@ -297,6 +297,7 @@ groups:
     prefix: B16_ST826.
     items: [ZGL_B16_10, ZGL_B16_11, ZGL_B16_12]
     range: [1, 5]
+    min_alpha: 0.70
     reverse: []
     reverse_status: confirmed_by_check
     note: "Its own subscale (decided, Álvaro, 2026-10-18). If its reliability is poor, report the three items one by one instead of the score. Poor means Cronbach's alpha below 0.70 (decided, Álvaro, 2026-10-18)."

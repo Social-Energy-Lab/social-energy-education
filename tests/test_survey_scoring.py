@@ -288,6 +288,7 @@ def test_score_survey_qa_accounts_for_everything(tables, codebook):
     s = qa["submissions"]
     assert s["kept"] + s["duplicate_submission"] == s["respondents"]
     assert qa["scores"] == {"rows": 15, "null_mean": 6}
+    assert qa["withheld_low_alpha"] == []
     assert qa["pending"] == ["groups.belong.reverse_status: inferred"]
     # Missingness over the 3 kept submissions: B.Q4 answered by s-4 only.
     assert qa["missing"]["kept_respondents"] == 3

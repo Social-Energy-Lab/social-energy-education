@@ -37,9 +37,11 @@ Version check: OLD -> NEW (range 1-4). OLD answers 1, 1, 1, 2; NEW answers 1, 2,
 
 from __future__ import annotations
 
+import json
 import math
 from typing import Any
 
+import numpy as np
 import polars as pl
 import pytest
 
@@ -48,9 +50,15 @@ from social_energy.survey import (
     Codebook,
     chi_square_sf,
     chi_square_test,
+    dimensionality,
+    families,
     load_codebook,
     mann_whitney,
+    parallel_analysis,
+    reliability,
+    retained,
     reverse_key_check,
+    score,
     version_equivalence,
 )
 
@@ -262,6 +270,11 @@ def test_check_survey_cli_writes_checks_and_no_scores(tmp_path, monkeypatch):
         "agency",
     }
     assert pl.read_parquet(survey / "checks" / "versions.parquet")["old"].to_list() == ["OLD_G"]
+    dims = pl.read_parquet(survey / "checks" / "dimensionality.parquet")
+    assert dims.height >= 1 and dims["n_expected"].min() >= 1
+    assert (survey / "checks" / "dimensionality_items.parquet").is_file()
+    summary = json.loads((survey / "checks" / "summary.json").read_text())
+    assert set(summary["dimensionality"]) == set(dims["family"])
     assert not (survey / "scoring").exists()
 
 
@@ -272,3 +285,159 @@ def test_the_study_codebook_states_the_min_items_rule():
     assert (cb.min_share, cb.min_items_floor) == (0.5, 3)
     assert cb.groups["b19_fear_drivers"].kind == "items"
     assert cb.groups["b20_joy_sources"].kind == "items"
+
+
+# --- dimensionality --------------------------------------------------------------------------
+#
+# Family "M." holds scales X (X1, X2) and Y (Y1, Y2), five respondents (range 1-5):
+#
+#        X1 X2 Y1 Y2
+#   r1   1  1  1  1      X = 1..5, dX = -2 -1 0 1 2
+#   r2   2  2  2  2      Y = 1 2 3 2 1, Σ dX·Y = -2 - 2 + 0 + 2 + 2 = 0, so r(X, Y) = 0
+#   r3   3  3  3  3
+#   r4   4  4  2  2      Correlation matrix: two blocks of ones, uncorrelated with each other,
+#   r5   5  5  1  1      so the eigenvalues are 2, 2, 0, 0 and the first/second ratio is 1.
+#
+# Every item correlates 1 with the rest of its own scale and 0 with the other: all fit.
+# Swap X2 for Y's values and X2 correlates 0 with X1 (its own rest) and 1 with Y1 + Y2: misfit.
+
+DIM_X = [1, 2, 3, 4, 5]
+DIM_Y = [1, 2, 3, 2, 1]
+
+
+def _dim_codebook() -> Codebook:
+    scale = {"block": "B", "role": "trust_in_life", "kind": "scale", "concept": "invented",
+             "prefix": "M.", "range": [1, 5], "reverse_status": "decided"}  # fmt: skip
+    return Codebook.model_validate(
+        {
+            "title": "dimensionality fixture", "version": 1, "roles": {"B": "trust_in_life"},
+            "min_share": 0.5, "min_share_status": "decided",
+            "groups": {
+                "x": {**scale, "items": ["X1", "X2"]},
+                "y": {**scale, "items": ["Y1", "Y2"]},
+                "solo": {**scale, "prefix": "", "items": ["S1", "S2", "S3"]},
+            },
+        }
+    )  # fmt: skip
+
+
+def _dim_items(x2: list[int]) -> pl.DataFrame:
+    columns = {"M.X1": DIM_X, "M.X2": x2, "M.Y1": DIM_Y, "M.Y2": DIM_Y}
+    rows = [(f"r{n + 1}", code, values[n]) for code, values in columns.items() for n in range(5)]
+    rows += [("r6", "M.X1", 2), ("r6", "M.Y1", 2)]  # incomplete: left out
+    return _items(rows)
+
+
+def test_families_group_scales_by_matrix_prefix():
+    assert families(_dim_codebook()) == {"M.": ["x", "y"], "solo": ["solo"]}
+
+
+def test_dimensionality_hand_computed():
+    fams, items = dimensionality(_dim_items(DIM_X), _dim_codebook(), n_iter=200)
+    fam = fams.filter(pl.col("family") == "M.").row(0, named=True)
+    assert (fam["k"], fam["n"], fam["n_expected"]) == (4, 5, 2)
+    assert fam["eigenvalues"] == pytest.approx([2, 2, 0, 0], abs=1e-9)
+    assert fam["first_second_ratio"] == pytest.approx(1.0)
+    got = _rows(items.filter(pl.col("family") == "M."))
+    for code in ("M.X1", "M.X2", "M.Y1", "M.Y2"):
+        assert got[code]["r_own_rest"] == pytest.approx(1.0)
+        assert got[code]["r_other"] == pytest.approx(0.0, abs=1e-12)
+        assert got[code]["fits_own"] is True
+    assert got["M.X1"]["other_group"] == "y" and got["M.Y1"]["other_group"] == "x"
+
+
+def test_dimensionality_flags_an_item_that_belongs_to_the_other_scale():
+    _, items = dimensionality(_dim_items(DIM_Y), _dim_codebook(), n_iter=200)
+    got = _rows(items)
+    assert got["M.X2"]["r_own_rest"] == pytest.approx(0.0, abs=1e-12)
+    assert got["M.X2"]["r_other"] == pytest.approx(1.0)
+    assert got["M.X2"]["fits_own"] is False
+
+
+def test_dimensionality_without_enough_cases_gives_no_verdict():
+    fams, items = dimensionality(_dim_items(DIM_X), _dim_codebook(), n_iter=50)
+    solo = fams.filter(pl.col("family") == "solo").row(0, named=True)
+    assert solo["n"] == 0 and solo["agrees"] is None and solo["eigenvalues"] is None
+    assert items.filter(pl.col("family") == "solo")["fits_own"].null_count() == 3
+
+
+def test_retained_stops_at_the_first_component_below_its_threshold():
+    assert retained([3.0, 1.2, 1.5], [1.5, 1.3, 1.0]) == 1
+    assert retained([3.0, 1.4, 0.5], [1.5, 1.3, 1.0]) == 2
+    assert retained([1.0, 0.9], [1.1, 1.0]) == 0
+
+
+def test_parallel_analysis_recovers_the_number_of_simulated_factors():
+    """Oracle: two independent factors with three items each, and one factor with six."""
+    rng = np.random.default_rng(1)
+    n = 400
+    f1, f2 = rng.standard_normal(n), rng.standard_normal(n)
+    two = np.column_stack([f1] * 3 + [f2] * 3) * 0.75 + rng.standard_normal((n, 6)) * 0.66
+    one = np.column_stack([f1] * 6) * 0.75 + rng.standard_normal((n, 6)) * 0.66
+    for data, want in ((two, 2), (one, 1)):
+        eig = np.linalg.eigvalsh(np.corrcoef(data, rowvar=False))[::-1]
+        assert retained(eig, parallel_analysis(n, 6, n_iter=200)) == want
+    # Thresholds are seeded, sorted largest first, and the first exceeds 1 for finite n.
+    t = parallel_analysis(n, 6, n_iter=200)
+    assert t.tolist() == parallel_analysis(n, 6, n_iter=200).tolist()
+    assert list(t) == sorted(t, reverse=True) and t[0] > 1
+
+
+def test_the_study_codebook_withholds_the_fatigue_score_below_alpha_070():
+    from test_survey_scoring import REPO
+
+    cb = load_codebook(REPO / "studies" / "dsa-2026" / "survey_codebook.yaml")
+    assert cb.groups["b16_fatigue"].min_alpha == 0.70
+    assert [k for k, g in cb.groups.items() if g.min_alpha is not None] == ["b16_fatigue"]
+
+
+# --- the minimum-alpha rule ------------------------------------------------------------------
+#
+# Scale S keyed with C and D reversed: every item reads 1, 2, 3, 5 over r1-r4 except B (1, 3, 2,
+# 5). Each item has Σ d² = 8.75; totals 4, 9, 11, 20 (mean 11) have Σ d² = 49 + 4 + 0 + 81 = 134.
+# alpha = 4/3 x (1 - 4 x 8.75 / 134) = 4/3 x 99/134 = 396 / 402 = 0.985075. r5 lacks C, so it
+# counts in no alpha (complete cases) but still gets a score from three items.
+
+S_ALPHA = 396 / 402
+
+
+def _alpha_rows(min_alpha: float) -> tuple[dict, dict]:
+    cb = _codebook(s_reverse=["C", "D"], s_min_alpha=min_alpha)
+    rel = {r["group"]: r for r in reliability(_scale_items(), cb).iter_rows(named=True)}
+    scores = score(_scale_items(), cb).filter(pl.col("group") == "s")
+    return rel["s"], {r["respondent"]: r for r in scores.iter_rows(named=True)}
+
+
+def test_a_scale_at_or_above_its_min_alpha_is_scored():
+    rel, scores = _alpha_rows(0.98)
+    assert rel["alpha"] == pytest.approx(S_ALPHA)
+    assert rel["min_alpha"] == 0.98 and rel["withheld_low_alpha"] is False
+    assert scores["r1"]["mean"] == pytest.approx(1.0)
+    assert scores["r5"]["mean"] == pytest.approx((3 + 3 + 4) / 3)
+    assert not any(r["withheld_low_alpha"] for r in scores.values())
+
+
+def test_a_scale_below_its_min_alpha_is_withheld_for_everyone():
+    rel, scores = _alpha_rows(0.99)
+    assert rel["withheld_low_alpha"] is True
+    assert all(r["mean"] is None and r["withheld_low_alpha"] for r in scores.values())
+    assert scores["r1"]["n_items"] == 4  # the items stay counted, to be read one by one
+
+
+def test_an_undefined_alpha_withholds_the_score():
+    cb = _codebook(s_reverse=["C", "D"])
+    raw = cb.model_dump(by_alias=True)
+    raw["groups"]["flat"]["min_alpha"] = 0.5
+    cb = Codebook.model_validate(raw)
+    rel = {r["group"]: r for r in reliability(_scale_items(), cb).iter_rows(named=True)}
+    assert rel["flat"]["alpha"] is None and rel["flat"]["withheld_low_alpha"] is True
+    assert rel["s"]["withheld_low_alpha"] is False  # no min_alpha: never withheld
+    flat = score(_scale_items(), cb).filter(pl.col("group") == "flat")
+    assert flat["mean"].null_count() == flat.height
+
+
+def test_min_alpha_belongs_to_scales_only():
+    raw = _codebook().model_dump(by_alias=True)
+    raw["groups"]["single"]["min_alpha"] = 0.7
+    with pytest.raises(ValueError, match="min_alpha"):
+        Codebook.model_validate(raw)

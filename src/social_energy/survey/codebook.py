@@ -19,6 +19,10 @@ each item in ``reverse`` (worded against the construct) is flipped. Both flips a
 Minimum items: a scale score needs ``max(min_items_floor, ceil(min_share x k))`` valid items,
 capped at ``k`` (the items in the scale), unless the group sets ``min_items``.
 
+Minimum reliability: a scale that sets ``min_alpha`` is scored only if its Cronbach's alpha on
+the kept submissions reaches it; otherwise every score of that scale is withheld and its items
+are read one by one. An alpha that cannot be computed withholds the score too.
+
 Statuses: ``confirmed`` (by the research team), ``decided`` (an analyst's decision, recorded
 with who and when under ``decisions``; it can be revised), ``confirmed_by_check`` (a rule that
 an empirical check in ``social_energy.survey.checks`` agreed with), ``inferred`` (from
@@ -70,6 +74,7 @@ class Group(_Strict):
     missing_codes: list[str] = Field(default_factory=list)
     code_values: dict[str, int] = Field(default_factory=dict)
     min_items: int | None = None
+    min_alpha: float | None = Field(default=None, gt=0, lt=1)
     parent: str | None = None
     note: str | None = None
 
@@ -85,6 +90,8 @@ class Group(_Strict):
             raise ValueError("a scale needs a reverse_status, even when nothing is reversed")
         if (self.kind == "gradient") != (self.parent is not None):
             raise ValueError("a gradient names its parent scale, and only a gradient does")
+        if self.min_alpha is not None and self.kind != "scale":
+            raise ValueError("only a scale has a reliability, so only a scale sets min_alpha")
         if self.min_items is not None and not 1 <= self.min_items <= len(self.items):
             raise ValueError(f"min_items {self.min_items} outside 1..{len(self.items)}")
         return self

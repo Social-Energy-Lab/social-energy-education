@@ -74,9 +74,11 @@ social-energy score-survey studies/<id>/study.yaml
 
 social-energy check-survey studies/<id>/study.yaml
     Run the pre-scoring checks on derived/survey/items.parquet (kept submissions only):
-    reverse-keying against item-rest correlations and old form-version codes against their
-    current codes. Writes derived/survey/checks/{reverse_keys,versions}.parquet plus
-    summary.json. Computes no scale score, so it does not wait for the freeze.
+    reverse-keying against item-rest correlations, old form-version codes against their
+    current codes, and the dimensionality of each scale family (parallel analysis, item fit).
+    Writes derived/survey/checks/{reverse_keys,versions,dimensionality,
+    dimensionality_items}.parquet plus summary.json. Computes no scale score, so it does not
+    wait for the freeze.
 
 social-energy site-build studies/<id>/study.yaml --out DIR [--data DIR]
     Assemble the public GitHub Pages site in DIR (outside the repo): the app files plus a
@@ -113,6 +115,7 @@ from .eda.person import person_minutes
 from .spine import Spine
 from .study import StudyConfig
 from .survey import (
+    dimensionality,
     ingest_zeitgeist,
     load_codebook,
     load_corrections,
@@ -428,10 +431,13 @@ def check_survey(study: StudyConfig) -> int:
     codebook = load_codebook(config.codebook)
     keys = reverse_key_check(items, codebook, submissions)
     versions = version_equivalence(items, codebook, submissions)
+    dims, dim_items = dimensionality(items, codebook, submissions)
     out = source / "checks"
     out.mkdir(parents=True, exist_ok=True)
     keys.write_parquet(out / "reverse_keys.parquet")
     versions.write_parquet(out / "versions.parquet")
+    dims.write_parquet(out / "dimensionality.parquet")
+    dim_items.write_parquet(out / "dimensionality_items.parquet")
     summary = {
         "kept_submissions": int((~submissions["duplicate_submission"]).sum()),
         "reverse_keys": {
@@ -444,6 +450,18 @@ def check_survey(study: StudyConfig) -> int:
         "versions": {
             row["old"]: {"new": row["new"], "equivalent": row["equivalent"]}
             for row in versions.iter_rows(named=True)
+        },
+        "dimensionality": {
+            row["family"]: {
+                "groups": row["groups"],
+                "n_factors": row["n_factors"],
+                "n_expected": row["n_expected"],
+                "agrees": row["agrees"],
+                "items_misfit": dim_items.filter(
+                    (pl.col("family") == row["family"]) & (pl.col("fits_own") == False)  # noqa: E712
+                )["item"].to_list(),
+            }
+            for row in dims.iter_rows(named=True)
         },
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
