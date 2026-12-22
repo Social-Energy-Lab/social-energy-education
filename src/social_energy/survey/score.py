@@ -11,7 +11,9 @@ again. Keep the most complete record (most answered items); ties go to the later
 without a study ID are never duplicates of each other; they are flagged ``no_study_id``.
 
 Reliability is computed on the kept submissions only, so nobody counts twice, and on complete
-cases within each scale.
+cases within each scale. A scale whose codebook entry sets ``min_alpha`` is scored only when its
+alpha reaches it (an undefined alpha does not); otherwise its scores are withheld
+(``withheld_low_alpha``) and its items stay in the recoded table, to be read one by one.
 """
 
 from __future__ import annotations
@@ -271,7 +273,13 @@ def _respondent_frame(items: pl.DataFrame, submissions: pl.DataFrame | None) -> 
     )
 
 
-def _score(recoded: pl.DataFrame, codebook: Codebook, people: pl.DataFrame) -> pl.DataFrame:
+def _withheld(rel: pl.DataFrame) -> set[str]:
+    return set(rel.filter(pl.col("withheld_low_alpha"))["group"])
+
+
+def _score(
+    recoded: pl.DataFrame, codebook: Codebook, people: pl.DataFrame, withheld: set[str]
+) -> pl.DataFrame:
     meta = pl.DataFrame(
         [
             {
@@ -283,6 +291,7 @@ def _score(recoded: pl.DataFrame, codebook: Codebook, people: pl.DataFrame) -> p
                 "n_expected": len(g.items),
                 "min_items": codebook.min_items_for(key),
                 "provisional": codebook.is_provisional(key),
+                "withheld_low_alpha": key in withheld,
             }
             for key, g in codebook.groups.items()
             if g.kind in ("scale", "gradient")
@@ -290,7 +299,7 @@ def _score(recoded: pl.DataFrame, codebook: Codebook, people: pl.DataFrame) -> p
         schema={
             "group": pl.String, "block": pl.String, "role": pl.String, "kind": pl.String,
             "concept": pl.String, "n_expected": pl.Int64, "min_items": pl.Int64,
-            "provisional": pl.Boolean,
+            "provisional": pl.Boolean, "withheld_low_alpha": pl.Boolean,
         },
     )  # fmt: skip
     agg = (
@@ -303,7 +312,7 @@ def _score(recoded: pl.DataFrame, codebook: Codebook, people: pl.DataFrame) -> p
         .join(agg, on=["respondent", "group"], how="left")
         .with_columns(pl.col("n_items").fill_null(0))
         .with_columns(
-            pl.when(pl.col("n_items") >= pl.col("min_items"))
+            pl.when((pl.col("n_items") >= pl.col("min_items")) & ~pl.col("withheld_low_alpha"))
             .then(pl.col("item_mean"))
             .otherwise(None)
             .alias("mean")
@@ -322,6 +331,7 @@ def _score(recoded: pl.DataFrame, codebook: Codebook, people: pl.DataFrame) -> p
             "n_expected",
             "min_items",
             "provisional",
+            "withheld_low_alpha",
         )
         .sort("respondent", "group")
     )
@@ -330,10 +340,12 @@ def _score(recoded: pl.DataFrame, codebook: Codebook, people: pl.DataFrame) -> p
 def score(
     items: pl.DataFrame, codebook: Codebook, submissions: pl.DataFrame | None = None
 ) -> pl.DataFrame:
-    """One row per respondent per scale or gradient: item ``mean`` (null below ``min_items``)
-    and ``n_items`` (valid items used). Repeat submissions are scored and flagged."""
+    """One row per respondent per scale or gradient: item ``mean`` (null below ``min_items``,
+    and for every row of a scale withheld under its ``min_alpha``) and ``n_items`` (valid items
+    used). Repeat submissions are scored and flagged."""
     recoded = recode(items, codebook)
-    return _score(recoded, codebook, _respondent_frame(items, submissions))
+    withheld = _withheld(_reliability(recoded, codebook, _kept(submissions)))
+    return _score(recoded, codebook, _respondent_frame(items, submissions), withheld)
 
 
 # --- reliability -------------------------------------------------------------------------------
@@ -403,17 +415,19 @@ def _reliability(recoded: pl.DataFrame, codebook: Codebook, kept: set[str] | Non
             alpha, omega = cronbach_alpha(matrix), mcdonald_omega(matrix)
             alpha = None if np.isnan(alpha) else alpha
             omega = None if np.isnan(omega) else omega
+        withheld = group.min_alpha is not None and (alpha is None or alpha < group.min_alpha)
         rows.append(
             {
                 "group": key, "block": group.block, "role": group.role,
                 "k": len(group.items), "n_complete": n, "alpha": alpha, "omega": omega,
                 "provisional": codebook.is_provisional(key),
+                "min_alpha": group.min_alpha, "withheld_low_alpha": withheld,
             }
         )  # fmt: skip
     schema = {
         "group": pl.String, "block": pl.String, "role": pl.String, "k": pl.Int64,
         "n_complete": pl.Int64, "alpha": pl.Float64, "omega": pl.Float64,
-        "provisional": pl.Boolean,
+        "provisional": pl.Boolean, "min_alpha": pl.Float64, "withheld_low_alpha": pl.Boolean,
     }  # fmt: skip
     return pl.DataFrame(rows, schema=schema)
 
@@ -427,7 +441,8 @@ def _kept(submissions: pl.DataFrame | None) -> set[str] | None:
 def reliability(
     items: pl.DataFrame, codebook: Codebook, submissions: pl.DataFrame | None = None
 ) -> pl.DataFrame:
-    """Alpha and omega per scale, on complete cases of the kept submissions (needs n ≥ 3)."""
+    """Alpha and omega per scale, on complete cases of the kept submissions (needs n ≥ 3), and
+    whether the scale's scores are withheld under its ``min_alpha``."""
     return _reliability(recode(items, codebook), codebook, _kept(submissions))
 
 
@@ -461,11 +476,15 @@ def score_survey(
     study-ID question)."""
     submissions = resolve_submissions(respondents, items, corrections)
     recoded, renamed, conflicts = _recode(items, codebook)
-    scores = _score(
-        recoded, codebook, submissions.select("respondent", "study_id", "duplicate_submission")
-    )
     kept = _kept(submissions)
     rel = _reliability(recoded, codebook, kept)
+    withheld = _withheld(rel)
+    scores = _score(
+        recoded,
+        codebook,
+        submissions.select("respondent", "study_id", "duplicate_submission"),
+        withheld,
+    )
 
     valid = recoded.filter(pl.col("value").is_not_null() & pl.col("respondent").is_in(list(kept)))
     answered = Counter(valid["item"].to_list())
@@ -488,6 +507,7 @@ def score_survey(
             "corrected": int(submissions["corrected"].sum()),
         },
         "scores": {"rows": scores.height, "null_mean": scores["mean"].null_count()},
+        "withheld_low_alpha": sorted(withheld),
         "missing": {
             "kept_respondents": len(kept),
             "items": {code: len(kept) - answered.get(code, 0) for code in codes},
